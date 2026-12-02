@@ -1,4 +1,4 @@
-const CACHE_NAME = "splitease-shell-v1";
+const CACHE_NAME = "splitease-shell-v2";
 const APP_SHELL = [
   "./index.html",
   "./style.css",

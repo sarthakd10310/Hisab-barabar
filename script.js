@@ -5,6 +5,7 @@ const THEME_STORAGE_KEY = "splitwise-tracker-theme";
 const state = { members: [], expenses: [] };
 
 const elements = {
+  installApp: document.querySelector("#install-app"),
   memberForm: document.querySelector("#member-form"),
   memberName: document.querySelector("#member-name"),
   memberList: document.querySelector("#member-list"),
@@ -32,6 +33,36 @@ const elements = {
   historyCount: document.querySelector("#history-count"),
 };
 
+let deferredInstallPrompt = null;
+
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  elements.installApp.hidden = false;
+});
+
+elements.installApp.addEventListener("click", async () => {
+  if (!deferredInstallPrompt) {
+    return;
+  }
+
+  const installPrompt = deferredInstallPrompt;
+  deferredInstallPrompt = null;
+  elements.installApp.hidden = true;
+
+  try {
+    await installPrompt.prompt();
+    await installPrompt.userChoice;
+  } catch {
+    showMessage("Could not open the app installation prompt.", true);
+  }
+});
+
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  elements.installApp.hidden = true;
+});
+
 const currencyFormatter = new Intl.NumberFormat("en-IN", {
   maximumFractionDigits: 2,
   minimumFractionDigits: 0,
@@ -56,9 +87,9 @@ function applyTheme(theme) {
 
 function loadTheme() {
   try {
-    applyTheme(localStorage.getItem(THEME_STORAGE_KEY) === "dark" ? "dark" : "light");
+    applyTheme(localStorage.getItem(THEME_STORAGE_KEY) === "light" ? "light" : "dark");
   } catch {
-    applyTheme("light");
+    applyTheme("dark");
     showMessage("Could not load your saved appearance setting.", true);
   }
 }
