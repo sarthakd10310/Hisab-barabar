@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Split shared expenses and find the simplest way to settle up." />
+    <title>Splitwise — shared expenses, sorted</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+    <script src="script.js" defer></script>
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Splitwise home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none">
+              <path d="M7 10.5h18M7 16h12M7 21.5h7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+              <circle cx="23" cy="21.5" r="4" fill="currentColor" />
+            </svg>
+          </span>
+          <span>split<span class="brand-light">wise</span></span>
+        </a>
+        <span class="topbar-note"><span class="online-dot"></span> Your group, in sync</span>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" aria-label="Switch to dark mode">
+          <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M20 15.2A8.5 8.5 0 0 1 8.8 4 8.5 8.5 0 1 0 20 15.2Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8" />
+            <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+          <span id="theme-label">Dark mode</span>
+        </button>
+      </header>
+
+      <section class="welcome">
+        <div>
+          <p class="eyebrow">SHARED EXPENSES, SORTED</p>
+          <h1>Good times.<br /><span>Clear tabs.</span></h1>
+          <p class="welcome-copy">Keep track of group spending and find the easiest way to settle up.</p>
+        </div>
+        <div class="welcome-art" aria-hidden="true">
+          <div class="art-orbit orbit-one"></div>
+          <div class="art-orbit orbit-two"></div>
+          <div class="art-card">
+            <span class="art-check">✓</span>
+            <span class="art-lines"><i></i><i></i></span>
+            <span class="art-amount">₹ 840</span>
+          </div>
+          <span class="art-spark spark-one">✦</span>
+          <span class="art-spark spark-two">✳</span>
+        </div>
+      </section>
+
+      <section class="summary-strip" aria-label="Group overview">
+        <div class="summary-item">
+          <span class="summary-icon people-icon" aria-hidden="true">♧</span>
+          <span class="summary-text"><strong id="member-count">0</strong><small>people</small></span>
+        </div>
+        <span class="summary-divider" aria-hidden="true"></span>
+        <div class="summary-item">
+          <span class="summary-icon expense-icon" aria-hidden="true">₹</span>
+          <span class="summary-text"><strong id="total-spent">₹0</strong><small>total spent</small></span>
+        </div>
+        <span class="summary-divider" aria-hidden="true"></span>
+        <div class="summary-item">
+          <span class="summary-icon split-icon" aria-hidden="true">↗</span>
+          <span class="summary-text"><strong id="expense-count">0</strong><small>expenses</small></span>
+        </div>
+      </section>
+
+      <div class="dashboard-grid">
+        <div class="main-column">
+          <section class="card members-card">
+            <div class="section-heading">
+              <div class="heading-icon purple-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <circle cx="9" cy="8" r="3" stroke="currentColor" stroke-width="1.8" />
+                  <path d="M3.5 19c.4-3 2.2-4.5 5.5-4.5s5.1 1.5 5.5 4.5M17 8v6m3-3h-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                </svg>
+              </div>
+              <div><h2>Your people</h2><p>Add everyone sharing the bill</p></div>
+            </div>
+            <form id="member-form" class="inline-form">
+              <label class="sr-only" for="member-name">Friend or roommate's name</label>
+              <input id="member-name" name="memberName" type="text" maxlength="40" placeholder="e.g. Sneha" autocomplete="off" required />
+              <button class="button button-dark" type="submit"><span aria-hidden="true">+</span> Add person</button>
+            </form>
+            <div id="member-list" class="member-list" aria-live="polite"></div>
+            <p id="member-empty" class="empty-hint">Your group starts with one name. Add someone to get going.</p>
+          </section>
+
+          <section class="card expense-form-card">
+            <div class="section-heading">
+              <div class="heading-icon green-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path d="M5 6.5h14v12H5zM8 4v5m8-5v5M5 10h14m-9 4h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+              <div><h2>Add an expense</h2><p>Every little thing adds up</p></div>
+            </div>
+            <form id="expense-form">
+              <div class="form-row">
+                <div class="field field-description">
+                  <label for="expense-description">What was it for?</label>
+                  <input id="expense-description" name="description" type="text" maxlength="80" placeholder="e.g. Dinner, cab, groceries" required />
+                </div>
+                <div class="field field-amount">
+                  <label for="expense-amount">Amount</label>
+                  <div class="amount-input">
+                    <span aria-hidden="true">₹</span>
+                    <input id="expense-amount" name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required />
+                  </div>
+                </div>
+              </div>
+              <div class="field">
+                <label for="paid-by">Paid by</label>
+                <select id="paid-by" name="paidBy" required disabled><option value="">Add people first</option></select>
+              </div>
+              <fieldset class="split-fieldset">
+                <legend>Split between <span>Choose who shares this expense</span></legend>
+                <div id="split-options" class="split-options"><p class="no-people-hint">Your group members will appear here.</p></div>
+              </fieldset>
+              <button id="add-expense-button" class="button button-primary full-button" type="submit" disabled><span aria-hidden="true">＋</span> Add expense</button>
+            </form>
+          </section>
+
+          <section class="card spending-card" aria-labelledby="spending-title">
+            <div class="section-heading">
+              <div class="heading-icon blue-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path d="M5 19V11m7 8V5m7 14v-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                </svg>
+              </div>
+              <div><h2 id="spending-title">Who paid what?</h2><p>Total paid by each person</p></div>
+            </div>
+            <div id="spending-chart" class="spending-chart" aria-live="polite"></div>
+            <p id="spending-empty" class="spending-empty">Add an expense to see the breakdown.</p>
+          </section>
+
+          <section class="card history-card">
+            <div class="section-heading history-heading">
+              <div class="heading-icon orange-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path d="M5 5h14v14H5zM8 9h8M8 12h8m-8 3h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+              <div><h2>Expense history</h2><p>All the shared spending, in one place</p></div>
+              <span id="history-count" class="count-badge">0</span>
+            </div>
+            <div id="expense-list" class="expense-list" aria-live="polite"></div>
+            <p id="expense-empty" class="empty-state">
+              <span class="empty-illustration" aria-hidden="true">✦</span>
+              <strong>No expenses yet</strong>
+              <span>Add your first shared expense and it’ll show up here.</span>
+            </p>
+          </section>
+        </div>
+
+        <aside class="card settlement-card">
+          <div class="settlement-top">
+            <div class="section-heading">
+              <div class="heading-icon pale-green-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path d="M7 7h10l-2.5-2.5M17 17H7l2.5 2.5M17 7l2.5 2.5L17 12M7 17l-2.5-2.5L7 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+              </div>
+              <div><h2>Settle up</h2><p>The simplest way to square things</p></div>
+            </div>
+            <div id="settlement-list" class="settlement-list"></div>
+            <div id="settled-state" class="settled-state">
+              <span class="settled-check" aria-hidden="true">✓</span>
+              <strong>All settled up!</strong>
+              <span>Nothing left between you. Nice.</span>
+            </div>
+          </div>
+          <div class="settlement-bottom">
+            <p class="privacy-note"><span aria-hidden="true">◈</span> Your data stays on this device</p>
+            <button id="copy-summary" class="button button-outline full-button" type="button" disabled>
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="8" y="8" width="11" height="12" rx="2" stroke="currentColor" stroke-width="1.7" />
+                <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2" stroke="currentColor" stroke-width="1.7" />
+              </svg>
+              Copy summary
+            </button>
+            <button id="clear-data" class="clear-button" type="button">Clear all data</button>
+          </div>
+        </aside>
+      </div>
+
+      <p id="app-message" class="app-message" role="status" aria-live="polite"></p>
+      <footer class="footer">Made for good times and fair splits <span aria-hidden="true">♥</span></footer>
+    </main>
+  </body>
+</html>
