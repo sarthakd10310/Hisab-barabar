@@ -1,4 +1,4 @@
-import { createBackup, loadState, parseBackup, saveState, THEME_KEY } from "./storage.js";
+import { createBackup, initialState, loadState, parseBackup, saveState, THEME_KEY } from "./storage.js";
 import { initSplit } from "./split.js";
 import { initCA } from "./ca.js";
 import { initGrow } from "./grow.js";
@@ -84,6 +84,54 @@ document.querySelector("#theme-toggle").addEventListener("click", () => {
 
 const settingsDialog = document.querySelector("#settings-dialog");
 document.querySelector("#settings-open").addEventListener("click", () => settingsDialog.showModal());
+const resetDialog = document.querySelector("#reset-dialog");
+document.querySelector("#reset-open").addEventListener("click", () => resetDialog.showModal());
+document.querySelector("#reset-trip").addEventListener("click", () => {
+  const group = state.groups.find(({ id }) => id === state.activeGroupId);
+  if (!group) {
+    notify("Could not find the current trip to reset.", true);
+    return;
+  }
+  if (!window.confirm(`Clear all people and expenses in "${group.name}"? Other trips will not be affected.`)) return;
+  const previousPeople = group.people;
+  const previousExpenses = group.expenses;
+  group.people = [];
+  group.expenses = [];
+  if (!persist()) {
+    group.people = previousPeople;
+    group.expenses = previousExpenses;
+    modules.split.render();
+    return;
+  }
+  modules.split.render();
+  resetDialog.close();
+  notify(`${group.name} was cleared. Other trips are unchanged.`);
+});
+document.querySelector("#reset-all").addEventListener("click", () => {
+  if (!window.confirm("Clear all trips, personal transactions, savings data, and the saved theme from this device? This cannot be undone.")) return;
+  const replacement = initialState();
+  try {
+    saveState(replacement);
+  } catch (error) {
+    notify(error instanceof Error ? error.message : "Could not reset all app data.", true);
+    return;
+  }
+  Object.assign(state, replacement);
+  let themeError = null;
+  try {
+    localStorage.removeItem(THEME_KEY);
+  } catch (error) {
+    themeError = error instanceof Error ? error.message : "Could not reset the saved theme.";
+  }
+  applyTheme("dark");
+  modules.split.render();
+  modules.ca.render();
+  modules.grow.render();
+  activateTab(state.activeTab, false);
+  resetDialog.close();
+  if (themeError) notify(`App data was reset, but the saved theme could not be cleared: ${themeError}`, true);
+  else notify("All app data was reset.");
+});
 document.querySelector("#backup-download").addEventListener("click", () => {
   try {
     const blob = new Blob([createBackup(state)], { type: "application/json" });
@@ -128,26 +176,30 @@ document.querySelector("#backup-file").addEventListener("change", async (event) 
 
 let deferredInstallPrompt = null;
 const installButton = document.querySelector("#install-app");
+const installHelpDialog = document.querySelector("#install-help-dialog");
 window.addEventListener("beforeinstallprompt", (event) => {
   event.preventDefault();
   deferredInstallPrompt = event;
   installButton.hidden = false;
 });
 installButton.addEventListener("click", async () => {
-  if (!deferredInstallPrompt) return;
+  if (!deferredInstallPrompt) {
+    installHelpDialog.showModal();
+    return;
+  }
   const prompt = deferredInstallPrompt;
   deferredInstallPrompt = null;
-  installButton.hidden = true;
   try {
     await prompt.prompt();
-    await prompt.userChoice;
+    const choice = await prompt.userChoice;
+    notify(choice.outcome === "accepted" ? "Hisab Barabar is being installed." : "The install prompt was dismissed.");
   } catch (error) {
     notify(error instanceof Error ? `Could not open the install prompt: ${error.message}` : "Could not open the install prompt.", true);
+    installHelpDialog.showModal();
   }
 });
 window.addEventListener("appinstalled", () => {
   deferredInstallPrompt = null;
-  installButton.hidden = true;
 });
 
 activateTab(state.activeTab, false);

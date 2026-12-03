@@ -25,16 +25,32 @@
           <span>Hisab Barabar</span>
         </a>
         <div class="topbar-actions">
-          <button id="theme-toggle" class="icon-button theme-toggle" type="button" aria-label="Switch to light mode" aria-pressed="true" title="Toggle theme">
+          <button id="settings-open" class="action-pill" type="button" aria-label="Backup and restore" title="Backup and restore">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v11m0-11L8 7m4-4 4 4M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            <span>Backup</span>
+          </button>
+          <button id="theme-toggle" class="action-pill" type="button" aria-label="Switch to light mode" aria-pressed="true" title="Toggle theme">
             <svg class="moon-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 15.2A8.5 8.5 0 0 1 8.8 4 8.5 8.5 0 1 0 20 15.2Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
             <svg class="sun-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8" /><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+            <span>Theme</span>
           </button>
-          <button id="settings-open" class="icon-button settings-button" type="button" aria-label="Settings and backup" title="Settings and backup">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" stroke="currentColor" stroke-width="1.7" /><path d="m19.4 15 .1.1 1.2.9-1.2 2.1-1.4-.6a7.8 7.8 0 0 1-1.7 1l-.2 1.5h-2.4l-.3-1.5a7.8 7.8 0 0 1-1.7-1l-1.4.6-1.2-2.1 1.2-.9a7.8 7.8 0 0 1 0-2l-1.2-.9 1.2-2.1 1.4.6a7.8 7.8 0 0 1 1.7-1l.3-1.5h2.4l.2 1.5a7.8 7.8 0 0 1 1.7 1l1.4-.6 1.2 2.1-1.2.9a7.8 7.8 0 0 1-.1 1.9Z" transform="translate(-1 -1)" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" /></svg>
+          <button id="reset-open" class="action-pill reset-pill" type="button" aria-label="Reset data" title="Reset current trip or all app data">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            <span>Reset</span>
           </button>
-          <button id="install-app" class="button button-small button-install" type="button" hidden>Install</button>
+          <button id="install-app" class="button button-small button-install" type="button">Install</button>
         </div>
       </header>
+
+      <div class="trip-toolbar">
+        <div class="trip-label"><span class="trip-label-icon" aria-hidden="true">⌖</span><div><strong>Trips & groups</strong><small>Keep each group's spending separate</small></div></div>
+        <div class="group-switcher">
+          <label class="sr-only" for="group-select">Choose a trip or group</label>
+          <select id="group-select" aria-label="Choose a trip or group"></select>
+          <button id="add-group" class="button button-secondary" type="button">＋ New Trip</button>
+          <button id="delete-group" class="icon-button delete-group" type="button" aria-label="Delete current trip" title="Delete current trip">×</button>
+        </div>
+      </div>
 
       <section class="welcome">
         <div>
@@ -54,11 +70,6 @@
       <section class="tab-panel is-active" id="panel-split" role="tabpanel" aria-labelledby="tab-split">
         <div class="panel-heading">
           <div><p class="eyebrow">TRIPS & HANGOUTS</p><h2>Split together</h2></div>
-          <div class="group-switcher">
-            <label class="sr-only" for="group-select">Choose a group</label>
-            <select id="group-select" aria-label="Choose a group"></select>
-            <button id="add-group" class="button button-secondary" type="button">＋ Group</button>
-          </div>
         </div>
 
         <div class="split-layout">
@@ -162,7 +173,7 @@
           </section>
           <section class="card goals-card">
             <div class="card-heading"><div><h3>Savings goals</h3><p>Make room for what matters to you.</p></div><span class="heading-symbol amber-symbol">☆</span></div>
-            <form id="goal-form" class="goal-form"><label class="sr-only" for="goal-name">Goal name</label><input id="goal-name" type="text" maxlength="40" placeholder="New goal (e.g. Emergency Fund)" required /><label class="sr-only" for="goal-target">Goal target in rupees</label><input id="goal-target" type="number" min="1" step="100" inputmode="decimal" placeholder="Target ₹" required /><button class="button button-secondary" type="submit" aria-label="Add savings goal">＋</button></form>
+            <form id="goal-form" class="goal-form"><label class="sr-only" for="goal-name">Goal name</label><input id="goal-name" type="text" maxlength="40" placeholder="New goal (e.g. Emergency Fund)" required /><label class="sr-only" for="goal-target">Goal target in rupees</label><input id="goal-target" type="number" min="1" step="any" inputmode="decimal" placeholder="Target ₹" required /><button class="button button-secondary" type="submit" aria-label="Add savings goal">＋</button></form>
             <div id="goals-list" class="goals-list"></div>
             <p id="goals-empty" class="empty-note">Create your first savings goal above.</p>
           </section>
@@ -181,11 +192,25 @@
 
     <dialog id="settings-dialog" class="app-dialog">
       <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close settings">×</button></form>
-      <p class="eyebrow">YOUR DATA, YOURS</p><h2>Settings & backup</h2><p class="dialog-copy">Your records are saved locally in this browser. Keep a backup somewhere safe.</p>
-      <button id="backup-download" class="button button-primary full-width" type="button">↓ Download data backup (.json)</button>
-      <label class="button button-outline full-width restore-button" for="backup-file">↑ Restore from backup</label>
+      <p class="eyebrow">YOUR DATA, YOURS</p><h2>Backup & restore</h2><p class="dialog-copy">Your records are saved locally in this browser. Keep a backup somewhere safe.</p>
+      <button id="backup-download" class="button button-primary full-width" type="button">↓ Export Backup (.json)</button>
+      <label class="button button-outline full-width restore-button" for="backup-file">↑ Import Backup (.json)</label>
       <input id="backup-file" class="sr-only" type="file" accept=".json,application/json" />
-      <p class="dialog-note">Restoring replaces the current data on this device.</p>
+      <p class="dialog-note">Importing replaces all current data on this device.</p>
+    </dialog>
+
+    <dialog id="reset-dialog" class="app-dialog reset-dialog">
+      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close reset options">×</button></form>
+      <p class="eyebrow">CLEAR SAVED DATA</p><h2>Reset Hisab Barabar</h2><p class="dialog-copy">Choose what to clear. You’ll be asked to confirm before anything is removed.</p>
+      <button id="reset-trip" class="button button-outline full-width reset-choice" type="button">Reset this trip <small>Clear its people, expenses, and settlements</small></button>
+      <button id="reset-all" class="button button-danger full-width reset-choice" type="button">Reset all app data <small>Clear all trips, personal records, and settings</small></button>
+    </dialog>
+
+    <dialog id="install-help-dialog" class="app-dialog">
+      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close install instructions">×</button></form>
+      <p class="eyebrow">INSTALL THE APP</p><h2>Add Hisab Barabar</h2><p class="dialog-copy">If an install prompt is not available, use your browser menu:</p>
+      <ol class="install-steps"><li>Tap the 3 dots ⋮ in Chrome.</li><li>Tap “Install app” or “Add to Home screen”.</li></ol>
+      <p class="dialog-note">On iPhone or iPad, tap Share in Safari, then “Add to Home Screen”.</p>
     </dialog>
 
     <dialog id="sms-dialog" class="app-dialog">

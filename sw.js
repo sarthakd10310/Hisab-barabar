@@ -1,4 +1,4 @@
-const CACHE_NAME = "hisab-barabar-shell-v6";
+const CACHE_NAME = "hisab-barabar-shell-v9";
 const APP_SHELL = [
   "./index.html",
   "./style.css",

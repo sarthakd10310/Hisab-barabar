@@ -1,7 +1,8 @@
 {
   "name": "Hisab Barabar",
   "short_name": "HB",
-  "start_url": "./index.html",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#101712",
   "theme_color": "#101712",

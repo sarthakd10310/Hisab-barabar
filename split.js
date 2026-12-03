@@ -65,6 +65,7 @@ export function initSplit(state, { save, notify }) {
       return option;
     }));
     groupSelect.value = group.id;
+    $("#delete-group").disabled = state.groups.length === 1;
   }
 
   function renderPeople(selectedPeopleOverride = null) {
@@ -220,7 +221,7 @@ export function initSplit(state, { save, notify }) {
   });
 
   $("#add-group").addEventListener("click", () => {
-    const name = window.prompt("What should this group be called?");
+    const name = window.prompt("What should this trip or group be called?");
     if (name === null) return;
     const cleanName = name.trim();
     if (!cleanName || cleanName.length > 50) {
@@ -232,6 +233,28 @@ export function initSplit(state, { save, notify }) {
     state.activeGroupId = newGroup.id;
     group = newGroup;
     commit(`${cleanName} is ready.`);
+    render();
+  });
+
+  $("#delete-group").addEventListener("click", () => {
+    if (state.groups.length === 1) {
+      notify("Keep at least one trip. Reset this trip if you want to clear it.", true);
+      return;
+    }
+    if (!window.confirm(`Delete "${group.name}" and all its people and expenses? This cannot be undone.`)) return;
+    const deletedName = group.name;
+    const previousGroups = state.groups;
+    const previousGroupId = state.activeGroupId;
+    state.groups = state.groups.filter(({ id }) => id !== group.id);
+    state.activeGroupId = state.groups[0].id;
+    group = state.groups[0];
+    if (!commit(`${deletedName} was deleted.`)) {
+      state.groups = previousGroups;
+      state.activeGroupId = previousGroupId;
+      group = state.groups.find(({ id }) => id === previousGroupId);
+      render();
+      return;
+    }
     render();
   });
 

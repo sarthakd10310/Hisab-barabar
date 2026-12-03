@@ -14,7 +14,7 @@ export function initialState() {
     version: 2,
     activeTab: "split",
     activeGroupId: groupId,
-    groups: [{ id: groupId, name: "My Group", people: [], expenses: [] }],
+    groups: [{ id: groupId, name: "General Hangout", people: [], expenses: [] }],
     ca: { monthlyBudget: 0, transactions: [] },
     grow: {
       monthlyIncome: 0,
@@ -171,7 +171,7 @@ function migrateLegacy(raw) {
   return sanitizeState({
     version: 2,
     activeGroupId: groupId,
-    groups: [{ id: groupId, name: "My Group", people, expenses }],
+    groups: [{ id: groupId, name: "General Hangout", people, expenses }],
   });
 }
 
