@@ -1,10 +1,10 @@
 {
   "name": "Hisab Barabar",
-  "short_name": "Hisab Barabar",
+  "short_name": "HB",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#111915",
-  "theme_color": "#111915",
+  "background_color": "#101712",
+  "theme_color": "#101712",
   "icons": [
     {
       "src": "./icon.svg",

@@ -1,8 +1,12 @@
-const CACHE_NAME = "splitease-shell-v2";
+const CACHE_NAME = "hisab-barabar-shell-v6";
 const APP_SHELL = [
   "./index.html",
   "./style.css",
-  "./script.js",
+  "./app.js",
+  "./storage.js",
+  "./split.js",
+  "./ca.js",
+  "./grow.js",
   "./manifest.json",
   "./icon.svg",
   "./icon-192.png",
@@ -20,7 +24,7 @@ self.addEventListener("activate", (event) => {
     caches.keys()
       .then((cacheNames) => Promise.all(
         cacheNames
-          .filter((cacheName) => cacheName.startsWith("splitease-shell-") && cacheName !== CACHE_NAME)
+          .filter((cacheName) => (cacheName.startsWith("hisab-barabar-shell-") || cacheName.startsWith("splitease-shell-")) && cacheName !== CACHE_NAME)
           .map((cacheName) => caches.delete(cacheName))
       ))
       .then(() => self.clients.claim())
