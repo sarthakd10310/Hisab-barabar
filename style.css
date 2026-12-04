@@ -277,6 +277,16 @@ fieldset.field { margin: 0; padding: 0; border: 0; }
 .sms-result { min-height: 19px; margin: 10px 0; color: var(--green); font-size: 11px; }
 .sms-result:not(:empty) { padding: 8px; border-radius: 8px; background: var(--green-dark); }
 #sms-parse { margin-top: 10px; }
+.sms-review { display: grid; gap: 12px; margin-top: 12px; }
+.history-heading { margin: 14px 0 7px; color: var(--muted); font-size: 11px; }
+.payment-history { display: grid; gap: 6px; margin-bottom: 12px; }
+.payment-history-row { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+.payment-history-row strong { color: var(--ink); white-space: nowrap; }
+.archive-person { min-height: 44px; padding: 0 9px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--muted); font-size: 12px; font-weight: 700; }
+.archive-person:hover { border-color: var(--green); color: var(--green); }
+.mark-paid { min-height: 44px; padding: 0 10px; white-space: nowrap; }
+.payment-form { display: grid; gap: 14px; }
+.payment-form-actions { display: flex; justify-content: flex-end; gap: 8px; }
 
 .sr-only { position: absolute; overflow: hidden; width: 1px; height: 1px; padding: 0; border: 0; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; }
 
@@ -354,6 +364,10 @@ fieldset.field { margin: 0; padding: 0; border: 0; }
   .allocation-amount { font-size: 11px; }
   .goal-form { grid-template-columns: minmax(0, 1fr) 86px 38px; gap: 5px; }
   .goal-form input { padding: 0 8px; font-size: 10px; }
+}
+@media (max-width: 500px) {
+  .topbar { flex-wrap: wrap; }
+  .topbar-actions { margin-left: auto; }
 }
 @media (max-width: 370px) {
   .topbar { gap: 8px; }

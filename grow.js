@@ -1,4 +1,4 @@
-import { createId, formatRupees } from "./storage.js";
+import { createId, formatPaiseInput, formatRupees, parseRupeesToPaise } from "./storage.js";
 
 const $ = (selector) => document.querySelector(selector);
 const ALLOCATIONS = [
@@ -14,19 +14,23 @@ function make(tag, className, text) {
   return element;
 }
 
-function calculateSIP(settings) {
+export function calculateSIP(settings) {
   const monthlyRate = Math.pow(1 + settings.annualReturn / 100, 1 / 12) - 1;
   let corpus = 0;
   let invested = 0;
   let monthlyContribution = settings.monthly;
   const points = [{ year: 0, invested: 0, corpus: 0 }];
   for (let month = 1; month <= settings.years * 12; month += 1) {
-    if (month > 1 && (month - 1) % 12 === 0) monthlyContribution *= 1 + settings.stepUp / 100;
+    if (month > 1 && (month - 1) % 12 === 0) monthlyContribution = Math.round(monthlyContribution * (1 + settings.stepUp / 100));
     invested += monthlyContribution;
     corpus = (corpus + monthlyContribution) * (1 + monthlyRate);
-    if (month % 12 === 0) points.push({ year: month / 12, invested, corpus });
+    if (month % 12 === 0) points.push({ year: month / 12, invested: Math.round(invested), corpus: Math.round(corpus) });
   }
-  return { invested, corpus, points };
+  return { invested: Math.round(invested), corpus: Math.round(corpus), points };
+}
+
+export function adjustSIPAmount(amount, year, inflationAdjusted) {
+  return inflationAdjusted ? Math.round(amount / Math.pow(1.06, year)) : amount;
 }
 
 export function initGrow(state, { save, notify }) {
@@ -38,11 +42,13 @@ export function initGrow(state, { save, notify }) {
     years: $("#sip-years"),
     inflationAdjusted: $("#sip-inflation"),
   };
-  fields.monthly.value = String(state.grow.sip.monthly);
-  fields.stepUp.value = String(state.grow.sip.stepUp);
-  fields.annualReturn.value = String(state.grow.sip.annualReturn);
-  fields.years.value = String(state.grow.sip.years);
-  fields.inflationAdjusted.checked = state.grow.sip.inflationAdjusted;
+  function syncSipFields() {
+    fields.monthly.value = formatPaiseInput(state.grow.sip.monthly);
+    fields.stepUp.value = String(state.grow.sip.stepUp);
+    fields.annualReturn.value = String(state.grow.sip.annualReturn);
+    fields.years.value = String(state.grow.sip.years);
+    fields.inflationAdjusted.checked = state.grow.sip.inflationAdjusted;
+  }
 
   function commit(message) {
     const saved = save();
@@ -52,23 +58,24 @@ export function initGrow(state, { save, notify }) {
 
   function renderAllocation() {
     const incomeInput = $("#allocator-income");
-    incomeInput.value = state.grow.monthlyIncome ? String(state.grow.monthlyIncome / 100) : "";
-    $("#allocation-results").replaceChildren(...ALLOCATIONS.map((allocation) => {
+    incomeInput.value = state.grow.monthlyIncome ? formatPaiseInput(state.grow.monthlyIncome) : "";
+    const amounts = ALLOCATIONS.map(({ percent }) => Number(BigInt(state.grow.monthlyIncome) * BigInt(percent) / 100n));
+    amounts[amounts.length - 1] += state.grow.monthlyIncome - amounts.reduce((sum, amount) => sum + amount, 0);
+    $("#allocation-results").replaceChildren(...ALLOCATIONS.map((allocation, index) => {
       const card = make("article", "allocation-card");
       const label = make("div", "allocation-label");
       label.append(make("span", "allocation-dot"));
       label.lastChild.style.backgroundColor = allocation.color;
       label.append(make("strong", "", allocation.label));
       label.append(make("small", "", `${allocation.percent}%`));
-      const amount = Math.round(state.grow.monthlyIncome * allocation.percent / 100);
-      card.append(label, make("strong", "allocation-amount", formatRupees(amount)));
+      card.append(label, make("strong", "allocation-amount", formatRupees(amounts[index])));
       return card;
     }));
   }
 
   function readSipSettings() {
     return {
-      monthly: Number(fields.monthly.value),
+      monthly: parseRupeesToPaise(fields.monthly.value),
       stepUp: Number(fields.stepUp.value),
       annualReturn: Number(fields.annualReturn.value),
       years: Number(fields.years.value),
@@ -77,10 +84,14 @@ export function initGrow(state, { save, notify }) {
   }
 
   function validSip(settings) {
-    return Number.isFinite(settings.monthly) && settings.monthly >= 0
+    const projectionLimit = settings.monthly * settings.years * 12
+      * Math.pow(1 + settings.stepUp / 100, settings.years)
+      * Math.pow(1 + settings.annualReturn / 100, settings.years);
+    return Number.isSafeInteger(settings.monthly) && settings.monthly >= 0
       && Number.isFinite(settings.stepUp) && settings.stepUp >= 0 && settings.stepUp <= 100
       && Number.isFinite(settings.annualReturn) && settings.annualReturn >= 0 && settings.annualReturn <= 100
-      && Number.isInteger(settings.years) && settings.years >= 1 && settings.years <= 50;
+      && Number.isInteger(settings.years) && settings.years >= 1 && settings.years <= 50
+      && Number.isFinite(projectionLimit) && projectionLimit <= Number.MAX_SAFE_INTEGER;
   }
 
   function renderSip() {
@@ -93,13 +104,10 @@ export function initGrow(state, { save, notify }) {
       return;
     }
     const result = calculateSIP(settings);
-    const displayedValue = settings.inflationAdjusted
-      ? result.corpus / Math.pow(1.06, settings.years)
-      : result.corpus;
-    $("#sip-total").textContent = formatRupees(Math.round(displayedValue * 100), 0);
+    $("#sip-total").textContent = formatRupees(adjustSIPAmount(result.corpus, settings.years, settings.inflationAdjusted), 0);
     $("#sip-invested").textContent = settings.inflationAdjusted
-      ? `Today's value · ${formatRupees(Math.round(result.invested * 100), 0)} invested`
-      : `${formatRupees(Math.round(result.invested * 100), 0)} invested`;
+      ? `Today's value · ${formatRupees(adjustSIPAmount(result.invested, settings.years, true), 0)} invested`
+      : `${formatRupees(result.invested, 0)} invested`;
     if (!window.Chart) return;
     sipChart?.destroy();
     sipChart = new window.Chart($("#sip-chart"), {
@@ -109,7 +117,7 @@ export function initGrow(state, { save, notify }) {
         datasets: [
           {
             label: "Estimated value",
-            data: result.points.map(({ corpus }) => Math.round(corpus)),
+            data: result.points.map(({ corpus, year }) => adjustSIPAmount(corpus, year, settings.inflationAdjusted)),
             borderColor: "#77c994",
             backgroundColor: "rgba(119, 201, 148, .12)",
             fill: true,
@@ -118,7 +126,7 @@ export function initGrow(state, { save, notify }) {
           },
           {
             label: "Invested",
-            data: result.points.map(({ invested }) => Math.round(invested)),
+            data: result.points.map(({ invested, year }) => adjustSIPAmount(invested, year, settings.inflationAdjusted)),
             borderColor: "#7891b4",
             borderDash: [5, 5],
             backgroundColor: "transparent",
@@ -134,11 +142,11 @@ export function initGrow(state, { save, notify }) {
         interaction: { intersect: false, mode: "index" },
         plugins: {
           legend: { display: true, position: "bottom", labels: { usePointStyle: true, boxWidth: 7, color: getComputedStyle(document.documentElement).getPropertyValue("--muted").trim() } },
-          tooltip: { callbacks: { label: (context) => `${context.dataset.label}: ${formatRupees(Math.round(context.raw * 100))}` } },
+          tooltip: { callbacks: { label: (context) => `${context.dataset.label}: ${formatRupees(Math.round(context.raw))}` } },
         },
         scales: {
           x: { grid: { display: false }, ticks: { color: getComputedStyle(document.documentElement).getPropertyValue("--muted").trim(), maxTicksLimit: 8 } },
-          y: { grid: { color: "rgba(140, 160, 145, .12)" }, ticks: { color: getComputedStyle(document.documentElement).getPropertyValue("--muted").trim(), callback: (value) => `₹${new Intl.NumberFormat("en-IN", { notation: "compact", maximumFractionDigits: 1 }).format(value)}` } },
+          y: { grid: { color: "rgba(140, 160, 145, .12)" }, ticks: { color: getComputedStyle(document.documentElement).getPropertyValue("--muted").trim(), callback: (value) => `₹${new Intl.NumberFormat("en-IN", { notation: "compact", maximumFractionDigits: 1 }).format(value / 100)}` } },
         },
       },
     });
@@ -159,9 +167,8 @@ export function initGrow(state, { save, notify }) {
       add.addEventListener("click", () => {
         const amountRupees = window.prompt(`How much are you adding to ${goal.name}? (₹)`);
         if (amountRupees === null) return;
-        const amount = Number(amountRupees);
-        const paise = Math.round(amount * 100);
-        if (!Number.isSafeInteger(paise) || paise <= 0) {
+        const paise = parseRupeesToPaise(amountRupees);
+        if (paise === null || paise <= 0) {
           notify("Enter a valid savings amount greater than ₹0.", true);
           return;
         }
@@ -197,18 +204,19 @@ export function initGrow(state, { save, notify }) {
 
   function render() {
     renderAllocation();
+    syncSipFields();
     renderSip();
     renderGoals();
   }
 
   $("#allocator-income").addEventListener("change", (event) => {
-    const amount = Number(event.currentTarget.value);
-    if (!Number.isFinite(amount) || amount < 0 || !Number.isSafeInteger(Math.round(amount * 100))) {
+    const amount = parseRupeesToPaise(event.currentTarget.value);
+    if (amount === null) {
       notify("Enter a valid monthly income.", true);
       renderAllocation();
       return;
     }
-    state.grow.monthlyIncome = Math.round(amount * 100);
+    state.grow.monthlyIncome = amount;
     commit("Monthly income updated.");
     renderAllocation();
   });
@@ -228,14 +236,17 @@ export function initGrow(state, { save, notify }) {
   $("#goal-form").addEventListener("submit", (event) => {
     event.preventDefault();
     const name = $("#goal-name").value.trim();
-    const target = Math.round(Number($("#goal-target").value) * 100);
+    const target = parseRupeesToPaise($("#goal-target").value);
     if (!name || !Number.isSafeInteger(target) || target <= 0) {
       notify("Enter a goal name and a valid target amount.", true);
       return;
     }
     state.grow.goals.push({ id: createId(), name, target, saved: 0 });
+    if (!commit(`${name} savings goal created.`)) {
+      renderGoals();
+      return;
+    }
     event.currentTarget.reset();
-    commit(`${name} savings goal created.`);
     renderGoals();
   });
 

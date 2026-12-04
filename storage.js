@@ -8,17 +8,36 @@ export function createId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
+export function parseRupeesToPaise(value) {
+  const text = String(value).trim();
+  if (text.length > 40 || !/^\d+(?:\.\d{0,2})?$/.test(text)) return null;
+  const [whole, fraction = ""] = text.split(".");
+  const wholeDigits = whole.replace(/^0+(?=\d)/, "");
+  if (wholeDigits.length > 14) return null;
+  const amount = BigInt(wholeDigits) * 100n + BigInt(fraction.padEnd(2, "0"));
+  return amount <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(amount) : null;
+}
+
+export function formatPaiseInput(paise, fixedFraction = false) {
+  if (!Number.isSafeInteger(paise)) throw new Error("Money amounts must be safe integer paise.");
+  const absolute = BigInt(Math.abs(paise));
+  const whole = (absolute / 100n).toString();
+  const fraction = (absolute % 100n).toString().padStart(2, "0");
+  const decimal = fixedFraction ? fraction : fraction.replace(/0+$/, "");
+  return `${paise < 0 ? "-" : ""}${whole}${decimal ? `.${decimal}` : ""}`;
+}
+
 export function initialState() {
   const groupId = createId();
   return {
-    version: 2,
+    version: 3,
     activeTab: "split",
     activeGroupId: groupId,
-    groups: [{ id: groupId, name: "General Hangout", people: [], expenses: [] }],
+    groups: [{ id: groupId, name: "General Hangout", people: [], expenses: [], payments: [] }],
     ca: { monthlyBudget: 0, transactions: [] },
     grow: {
       monthlyIncome: 0,
-      sip: { monthly: 5000, stepUp: 10, annualReturn: 12, years: 15, inflationAdjusted: false },
+      sip: { monthly: 500000, stepUp: 10, annualReturn: 12, years: 15, inflationAdjusted: false },
       goals: [
         { id: createId(), name: "Emergency Fund", target: 5000000, saved: 0 },
         { id: createId(), name: "New Phone", target: 8000000, saved: 0 },
@@ -51,7 +70,7 @@ function normalizeGroup(group) {
   const people = group.people.map((person) => {
     if (!isRecord(person) || !validId(person.id) || !validName(person.name, 40)) throw new Error("A group member in this backup is invalid.");
     if (person.upi !== undefined && (typeof person.upi !== "string" || person.upi.length > 100)) throw new Error("A UPI ID in this backup is invalid.");
-    return { id: person.id, name: person.name.trim(), upi: (person.upi || "").trim() };
+    return { id: person.id, name: person.name.trim(), upi: (person.upi || "").trim(), archived: person.archived === true };
   });
   if (new Set(people.map(({ id }) => id)).size !== people.length) throw new Error("Group member IDs must be unique.");
   const personIds = new Set(people.map(({ id }) => id));
@@ -78,7 +97,22 @@ function normalizeGroup(group) {
     };
   });
   if (new Set(expenses.map(({ id }) => id)).size !== expenses.length) throw new Error("Shared expense IDs must be unique.");
-  return { id: group.id, name: group.name.trim(), people, expenses };
+  const expenseTotal = expenses.reduce((sum, expense) => sum + expense.amount, 0);
+  if (!Number.isSafeInteger(expenseTotal)) throw new Error("The shared expense total exceeds the safe money limit.");
+  const paymentsInput = group.payments === undefined ? [] : group.payments;
+  if (!Array.isArray(paymentsInput)) throw new Error("A trip's payment history in this backup is invalid.");
+  const payments = paymentsInput.map((payment) => {
+    if (!isRecord(payment) || !validId(payment.id) || !personIds.has(payment.from) || !personIds.has(payment.to)
+      || payment.from === payment.to || !validPaise(payment.amount, { allowZero: false })
+      || typeof payment.date !== "string" || Number.isNaN(Date.parse(payment.date))) {
+      throw new Error("A payment in this backup is invalid.");
+    }
+    return { id: payment.id, from: payment.from, to: payment.to, amount: payment.amount, date: payment.date };
+  });
+  if (new Set(payments.map(({ id }) => id)).size !== payments.length) throw new Error("Payment IDs must be unique.");
+  const paymentTotal = payments.reduce((sum, payment) => sum + payment.amount, 0);
+  if (!Number.isSafeInteger(expenseTotal + paymentTotal)) throw new Error("The trip's expense and payment totals exceed the safe money limit.");
+  return { id: group.id, name: group.name.trim(), people, expenses, payments };
 }
 
 export function sanitizeState(raw) {
@@ -104,6 +138,9 @@ export function sanitizeState(raw) {
     };
   });
   if (new Set(transactions.map(({ id }) => id)).size !== transactions.length) throw new Error("Personal transaction IDs must be unique.");
+  if (!Number.isSafeInteger(transactions.reduce((sum, transaction) => sum + transaction.amount, 0))) {
+    throw new Error("The personal transaction total exceeds the safe money limit.");
+  }
   const monthlyBudget = caInput.monthlyBudget === undefined ? 0 : caInput.monthlyBudget;
   if (!validPaise(monthlyBudget)) throw new Error("The monthly budget in this backup is invalid.");
 
@@ -111,14 +148,16 @@ export function sanitizeState(raw) {
   const monthlyIncome = growInput.monthlyIncome === undefined ? 0 : growInput.monthlyIncome;
   if (!validPaise(monthlyIncome)) throw new Error("The monthly income in this backup is invalid.");
   const sipInput = isRecord(growInput.sip) ? growInput.sip : base.grow.sip;
+  const oldSip = !Number.isInteger(raw.version) || raw.version < 3;
+  const monthlyInput = sipInput.monthly ?? (oldSip ? base.grow.sip.monthly / 100 : base.grow.sip.monthly);
   const sip = {
-    monthly: sipInput.monthly ?? base.grow.sip.monthly,
+    monthly: oldSip ? Math.round(monthlyInput * 100) : monthlyInput,
     stepUp: sipInput.stepUp ?? base.grow.sip.stepUp,
     annualReturn: sipInput.annualReturn ?? base.grow.sip.annualReturn,
     years: sipInput.years ?? base.grow.sip.years,
     inflationAdjusted: sipInput.inflationAdjusted === true,
   };
-  if (![sip.monthly, sip.stepUp, sip.annualReturn, sip.years].every(Number.isFinite) || sip.monthly < 0 || sip.stepUp < 0 || sip.stepUp > 100 || sip.annualReturn < 0 || sip.annualReturn > 100 || !Number.isInteger(sip.years) || sip.years < 1 || sip.years > 50) {
+  if (!Number.isSafeInteger(sip.monthly) || sip.monthly < 0 || ![sip.stepUp, sip.annualReturn, sip.years].every(Number.isFinite) || sip.stepUp < 0 || sip.stepUp > 100 || sip.annualReturn < 0 || sip.annualReturn > 100 || !Number.isInteger(sip.years) || sip.years < 1 || sip.years > 50) {
     throw new Error("The SIP calculator settings in this backup are invalid.");
   }
 
@@ -134,7 +173,7 @@ export function sanitizeState(raw) {
   const activeGroupId = groups.some((group) => group.id === raw.activeGroupId) ? raw.activeGroupId : groups[0].id;
   const activeTab = ["split", "ca", "grow"].includes(raw.activeTab) ? raw.activeTab : "split";
   return {
-    version: 2,
+    version: 3,
     activeTab,
     activeGroupId,
     groups,
@@ -145,47 +184,76 @@ export function sanitizeState(raw) {
 
 function migrateLegacy(raw) {
   if (!isRecord(raw) || !Array.isArray(raw.members) || !Array.isArray(raw.expenses)) throw new Error("The saved data has an unexpected format.");
-  const people = raw.members
-    .filter((name) => typeof name === "string" && name.trim())
-    .map((name) => ({ id: createId(), name: name.trim(), upi: "" }));
+  const people = raw.members.map((name) => {
+    if (!validName(name, 40)) throw new Error("A person in the saved data has a blank or invalid name.");
+    return { id: createId(), name: name.trim(), upi: "" };
+  });
+  if (new Set(people.map(({ name }) => name.toLocaleLowerCase()).values()).size !== people.length) {
+    throw new Error("The saved data contains duplicate person names and cannot be migrated safely.");
+  }
   const byName = new Map(people.map((person) => [person.name, person.id]));
-  const expenses = raw.expenses.flatMap((expense) => {
-    if (!isRecord(expense) || typeof expense.description !== "string" || !Number.isFinite(expense.amount) || expense.amount <= 0 || !Array.isArray(expense.splitBetween)) return [];
+  const expenses = raw.expenses.map((expense) => {
+    if (!isRecord(expense) || !validName(expense.description, 100) || !Number.isFinite(expense.amount) || expense.amount <= 0 || !Array.isArray(expense.splitBetween)) {
+      throw new Error("A shared expense in the saved data cannot be migrated safely.");
+    }
     const paidBy = byName.get(expense.paidBy);
-    const participants = [...new Set(expense.splitBetween.map((name) => byName.get(name)).filter(Boolean))];
+    const participants = [...new Set(expense.splitBetween.map((name) => {
+      const personId = byName.get(name);
+      if (!personId) throw new Error("A shared expense references a person missing from the saved data.");
+      return personId;
+    }))];
     const amount = Math.round(expense.amount * 100);
-    if (!paidBy || !participants.length || !Number.isSafeInteger(amount) || amount <= 0) return [];
+    if (!paidBy || !participants.length || !Number.isSafeInteger(amount) || amount <= 0) {
+      throw new Error("A shared expense references missing people or has an invalid amount.");
+    }
     const baseShare = Math.floor(amount / participants.length);
     const remainder = amount % participants.length;
-    return [{
+    return {
       id: typeof expense.id === "string" ? expense.id : createId(),
-      description: expense.description.trim().slice(0, 100) || "Expense",
+      description: expense.description.trim(),
       amount,
       paidBy,
       mode: "equal",
       shares: participants.map((personId, index) => ({ personId, amount: baseShare + (index < remainder ? 1 : 0) })),
       createdAt: new Date().toISOString(),
-    }];
+    };
   });
   const groupId = createId();
   return sanitizeState({
-    version: 2,
+    version: 3,
     activeGroupId: groupId,
-    groups: [{ id: groupId, name: "General Hangout", people, expenses }],
+    groups: [{ id: groupId, name: "General Hangout", people, expenses, payments: [] }],
   });
 }
 
 export function loadState() {
-  let saved;
+  let current;
   try {
-    const current = localStorage.getItem(STORAGE_KEY);
-    if (current) return { state: sanitizeState(JSON.parse(current)), migrated: false, error: null };
-    const legacy = localStorage.getItem(LEGACY_KEY);
-    if (legacy) return { state: migrateLegacy(JSON.parse(legacy)), migrated: true, error: null };
-    return { state: initialState(), migrated: false, error: null };
+    current = localStorage.getItem(STORAGE_KEY);
   } catch (error) {
-    return { state: initialState(), migrated: false, error: error instanceof Error ? error.message : "Saved data could not be read." };
+    return { state: initialState(), migrated: false, error: error instanceof Error ? error.message : "Saved data could not be read.", unreadableData: null };
   }
+  if (current !== null) {
+    try {
+      return { state: sanitizeState(JSON.parse(current)), migrated: false, error: null, unreadableData: null };
+    } catch (error) {
+      return { state: initialState(), migrated: false, error: error instanceof Error ? error.message : "Saved data could not be read.", unreadableData: current };
+    }
+  }
+  let legacy;
+  try {
+    legacy = localStorage.getItem(LEGACY_KEY);
+  } catch (error) {
+    return { state: initialState(), migrated: false, error: error instanceof Error ? error.message : "Saved data could not be read.", unreadableData: null };
+  }
+  if (legacy !== null) {
+    try {
+      return { state: migrateLegacy(JSON.parse(legacy)), migrated: true, error: null, unreadableData: null };
+    } catch (error) {
+      return { state: initialState(), migrated: false, error: error instanceof Error ? error.message : "Saved data could not be read.", unreadableData: legacy };
+    }
+  }
+  return { state: initialState(), migrated: false, error: null, unreadableData: null };
 }
 
 export function saveState(state) {
@@ -200,7 +268,7 @@ export function saveState(state) {
 export function createBackup(state) {
   return JSON.stringify({
     app: "Hisab Barabar",
-    version: 2,
+    version: 3,
     exportedAt: new Date().toISOString(),
     data: sanitizeState(state),
   }, null, 2);
@@ -214,12 +282,23 @@ export function parseBackup(text) {
     throw new Error("That file is not valid JSON.");
   }
   const data = isRecord(parsed) && parsed.app === "Hisab Barabar" ? parsed.data : parsed;
+  if (isRecord(data) && Array.isArray(data.members) && Array.isArray(data.expenses)) return migrateLegacy(data);
   return sanitizeState(data);
 }
 
 export function formatRupees(paise, maximumFractionDigits = 2) {
-  return `₹${new Intl.NumberFormat("en-IN", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits,
-  }).format(paise / 100)}`;
+  if (!Number.isSafeInteger(paise)) throw new Error("Money amounts must be safe integer paise.");
+  const digits = Math.max(0, Math.min(2, Math.floor(maximumFractionDigits)));
+  const absolute = BigInt(Math.abs(paise));
+  const scale = 10n ** BigInt(digits);
+  const minorUnits = digits === 0
+    ? (absolute + 50n) / 100n
+    : digits === 1
+      ? (absolute + 5n) / 10n
+      : absolute;
+  const whole = minorUnits / scale;
+  const fraction = (minorUnits % scale).toString().padStart(digits, "0").replace(/0+$/, "");
+  const sign = paise < 0 ? "-" : "";
+  const formattedWhole = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(whole);
+  return `${sign}₹${formattedWhole}${fraction ? `.${fraction}` : ""}`;
 }

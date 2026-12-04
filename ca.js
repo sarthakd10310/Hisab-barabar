@@ -1,4 +1,4 @@
-import { createId, formatRupees } from "./storage.js";
+import { createId, formatPaiseInput, formatRupees, parseRupeesToPaise } from "./storage.js";
 
 const $ = (selector) => document.querySelector(selector);
 const CATEGORY_RULES = [
@@ -28,8 +28,46 @@ function findAmount(text) {
   const currencyAmount = text.match(/(?:\u20B9|INR\b|Rs\.?\s*)\s*([\d,]+(?:\.\d{1,2})?)/i);
   const amountMatch = currencyAmount || text.match(/(?:\b(?:debited|credited|paid|spent|received|of|for)\b\s*(?:by|with|amount)?\s*)([\d,]+(?:\.\d{1,2})?)/i) || text.match(/\b([\d,]+(?:\.\d{1,2})?)\b/);
   if (!amountMatch) return null;
-  const amount = Number(amountMatch[1].replace(/,/g, ""));
-  return Number.isFinite(amount) && amount > 0 && Number.isSafeInteger(Math.round(amount * 100)) ? Math.round(amount * 100) : null;
+  return parseRupeesToPaise(amountMatch[1].replace(/,/g, ""));
+}
+
+function amountToPaise(value) {
+  const amount = parseRupeesToPaise(value.replace(/,/g, ""));
+  return amount > 0 ? amount : null;
+}
+
+export function parseSmsTransaction(text) {
+  if (typeof text !== "string" || /\b(?:failed|declined|cancelled|canceled|reversed)\b/i.test(text)) return null;
+  const amountPattern = /(?:₹|INR\b|Rs\.?\s*)\s*((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)(?![\d,]|\.\d)/gi;
+  const directionPattern = /\b(?:debited|debit|spent|paid|purchase|withdrawn|withdrawal|sent|transferred|credited|credit|received|salary|refund|cashback|deposited)\b/gi;
+  const directions = [...text.matchAll(directionPattern)];
+  let best = null;
+  for (const match of text.matchAll(amountPattern)) {
+    const rawAmount = match[1];
+    const start = match.index;
+    const end = start + match[0].length;
+    const before = text.slice(Math.max(0, start - 25), start);
+    if (/\b(?:avl|available|closing|ledger)\.?\s+(?:account\s+)?bal(?:ance)?\s*[:=]?\s*$/i.test(before)) continue;
+    const nearest = directions
+      .map((direction) => ({
+        word: direction[0].toLowerCase(),
+        distance: direction.index > end ? direction.index - end : direction.index + direction[0].length < start ? start - direction.index - direction[0].length : 0,
+      }))
+      .filter(({ distance }) => distance <= 55)
+      .sort((a, b) => a.distance - b.distance)[0];
+    if (!nearest) continue;
+    if (!best || nearest.distance < best.distance) {
+      best = { amount: amountToPaise(rawAmount), direction: nearest.word, distance: nearest.distance };
+    }
+  }
+  if (!best?.amount) return null;
+  const type = /^(?:credited|credit|received|salary|refund|cashback|deposited)$/.test(best.direction) ? "income" : "expense";
+  return {
+    description: "Bank transaction",
+    amount: best.amount,
+    category: type === "income" ? "Income" : getCategory(text),
+    type,
+  };
 }
 
 function monthTransactions(transactions) {
@@ -51,13 +89,14 @@ export function initCA(state, { save, notify }) {
   }
 
   function addTransaction({ description, amount, category, type }) {
-    if (!description || !Number.isSafeInteger(amount) || amount <= 0) {
+    const cleanDescription = typeof description === "string" ? description.trim() : "";
+    if (!cleanDescription || !Number.isSafeInteger(amount) || amount <= 0) {
       notify("Enter a description and a valid amount greater than ₹0.", true);
       return false;
     }
     state.ca.transactions.unshift({
       id: createId(),
-      description: description.trim().slice(0, 100),
+      description: cleanDescription.slice(0, 100),
       amount,
       category,
       type,
@@ -69,7 +108,7 @@ export function initCA(state, { save, notify }) {
   }
 
   function renderBudget() {
-    $("#monthly-budget").value = state.ca.monthlyBudget ? String(state.ca.monthlyBudget / 100) : "";
+    $("#monthly-budget").value = state.ca.monthlyBudget ? formatPaiseInput(state.ca.monthlyBudget) : "";
     const transactions = monthTransactions(state.ca.transactions);
     const spent = transactions.filter(({ type }) => type === "expense").reduce((sum, transaction) => sum + transaction.amount, 0);
     const remaining = state.ca.monthlyBudget - spent;
@@ -113,7 +152,7 @@ export function initCA(state, { save, notify }) {
       data: {
         labels: entries.map(([category]) => category),
         datasets: [{
-          data: entries.map(([, amount]) => amount / 100),
+          data: entries.map(([, amount]) => amount),
           backgroundColor: entries.map((_, index) => chartColors[index % chartColors.length]),
           borderWidth: 0,
           hoverOffset: 5,
@@ -125,7 +164,7 @@ export function initCA(state, { save, notify }) {
         cutout: "72%",
         plugins: {
           legend: { display: false },
-          tooltip: { callbacks: { label: (context) => `${context.label}: ${formatRupees(Math.round(context.raw * 100))}` } },
+          tooltip: { callbacks: { label: (context) => `${context.label}: ${formatRupees(Math.round(context.raw))}` } },
         },
       },
     });
@@ -137,7 +176,7 @@ export function initCA(state, { save, notify }) {
     list.replaceChildren();
     $("#ca-empty").hidden = allThisMonth.length > 0;
     $("#ca-count").textContent = String(allThisMonth.length);
-    allThisMonth.forEach((transaction) => {
+    [...allThisMonth].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).forEach((transaction) => {
       const row = make("article", "transaction-row");
       const copy = make("div", "transaction-copy");
       copy.append(make("strong", "", transaction.description));
@@ -169,7 +208,7 @@ export function initCA(state, { save, notify }) {
 
   $("#ca-form").addEventListener("submit", (event) => {
     event.preventDefault();
-    const amount = Math.round(Number($("#ca-amount").value) * 100);
+    const amount = parseRupeesToPaise($("#ca-amount").value);
     const type = $("#ca-type").value;
     const category = type === "income" ? "Income" : $("#ca-category").value;
     if (addTransaction({
@@ -181,13 +220,13 @@ export function initCA(state, { save, notify }) {
   });
 
   $("#monthly-budget").addEventListener("change", (event) => {
-    const amount = Number(event.currentTarget.value);
-    if (!Number.isFinite(amount) || amount < 0 || !Number.isSafeInteger(Math.round(amount * 100))) {
+    const amount = parseRupeesToPaise(event.currentTarget.value);
+    if (amount === null) {
       notify("Enter a valid monthly budget.", true);
       renderBudget();
       return;
     }
-    state.ca.monthlyBudget = Math.round(amount * 100);
+    state.ca.monthlyBudget = amount;
     commit("Monthly budget updated.");
     renderBudget();
   });
@@ -196,7 +235,7 @@ export function initCA(state, { save, notify }) {
     button.addEventListener("click", () => {
       addTransaction({
         description: button.dataset.quick,
-        amount: Math.round(Number(button.dataset.amount) * 100),
+        amount: parseRupeesToPaise(button.dataset.amount),
         category: button.dataset.category,
         type: "expense",
       });
@@ -220,7 +259,7 @@ export function initCA(state, { save, notify }) {
         const transcript = event.results[0][0].transcript.trim();
         const amount = findAmount(transcript);
         $("#ca-description").value = transcript;
-        if (amount) $("#ca-amount").value = String(amount / 100);
+        if (amount) $("#ca-amount").value = formatPaiseInput(amount);
         const isIncome = INCOME_WORDS.test(transcript);
         $("#ca-type").value = isIncome ? "income" : "expense";
         $("#ca-category").value = isIncome ? "Income" : getCategory(transcript);
@@ -248,32 +287,40 @@ export function initCA(state, { save, notify }) {
   $("#sms-open").addEventListener("click", () => {
     $("#sms-text").value = "";
     $("#sms-result").textContent = "";
+    $("#sms-review").hidden = true;
     $("#sms-save").hidden = true;
     parsedSms = null;
     smsDialog.showModal();
   });
   $("#sms-parse").addEventListener("click", () => {
     const text = $("#sms-text").value.trim();
-    const amount = findAmount(text);
-    if (!text || !amount) {
-      parsedSms = null;
+    parsedSms = parseSmsTransaction(text);
+    if (!parsedSms) {
       $("#sms-result").textContent = "No transaction amount found. Check the message and try again.";
+      $("#sms-review").hidden = true;
       $("#sms-save").hidden = true;
       return;
     }
-    const isIncome = INCOME_WORDS.test(text);
-    parsedSms = {
-      description: `${getCategory(text) === "Other" ? "Bank transaction" : getCategory(text)} transaction`,
-      amount,
-      category: isIncome ? "Income" : getCategory(text),
-      type: isIncome ? "income" : "expense",
-    };
-    $("#sms-result").textContent = `Found ${formatRupees(amount)} · ${parsedSms.type === "income" ? "Income" : parsedSms.category}`;
+    $("#sms-description").value = parsedSms.description;
+    $("#sms-amount").value = formatPaiseInput(parsedSms.amount, true);
+    $("#sms-type").value = parsedSms.type;
+    $("#sms-category").value = parsedSms.category;
+    $("#sms-review").hidden = false;
+    $("#sms-result").textContent = `Review the details before saving · ${parsedSms.type === "income" ? "Income" : "Expense"}`;
     $("#sms-save").hidden = false;
   });
   $("#sms-save").addEventListener("click", () => {
     if (!parsedSms) return;
-    if (addTransaction(parsedSms)) smsDialog.close();
+    const description = $("#sms-description").value.trim();
+    const amount = parseRupeesToPaise($("#sms-amount").value);
+    const type = $("#sms-type").value;
+    const category = type === "income" ? "Income" : $("#sms-category").value;
+    if (addTransaction({ description, amount, type, category })) smsDialog.close();
+  });
+
+  $("#sms-type").addEventListener("change", (event) => {
+    if (event.currentTarget.value === "income") $("#sms-category").value = "Income";
+    else if ($("#sms-category").value === "Income") $("#sms-category").value = "Other";
   });
 
   $("#ca-type").addEventListener("change", (event) => {

@@ -7,6 +7,15 @@ const loaded = loadState();
 const state = loaded.state;
 const message = document.querySelector("#app-message");
 const modules = {};
+let lastCommittedState = JSON.stringify(state);
+let unreadableDataDownloaded = false;
+
+function restoreCommittedState() {
+  const previous = JSON.parse(lastCommittedState);
+  Object.keys(state).forEach((key) => delete state[key]);
+  Object.assign(state, previous);
+  Object.values(modules).forEach((module) => module?.render());
+}
 
 function notify(text, isError = false) {
   message.textContent = text;
@@ -14,11 +23,20 @@ function notify(text, isError = false) {
 }
 
 function persist() {
+  if (loaded.error && (loaded.unreadableData === null || !unreadableDataDownloaded)) {
+    restoreCommittedState();
+    notify(loaded.unreadableData !== null
+      ? "Saved data is unreadable. Download its recovery copy before making changes."
+      : "Saved storage could not be read. This session is read-only to protect your data.", true);
+    return false;
+  }
   try {
     saveState(state);
+    lastCommittedState = JSON.stringify(state);
     return true;
   } catch (error) {
     notify(error instanceof Error ? error.message : "Could not save your data.", true);
+    restoreCommittedState();
     return false;
   }
 }
@@ -26,6 +44,7 @@ function persist() {
 function activateTab(tab, shouldSave = true) {
   const selectedTab = ["split", "ca", "grow"].includes(tab) ? tab : "split";
   state.activeTab = selectedTab;
+  if (shouldSave && !persist()) return;
   document.querySelectorAll(".tab-button, .nav-item").forEach((button) => {
     const active = button.dataset.tab === selectedTab;
     button.classList.toggle("is-active", active);
@@ -40,7 +59,6 @@ function activateTab(tab, shouldSave = true) {
     panel.hidden = !active;
     panel.classList.toggle("is-active", active);
   });
-  if (shouldSave && !persist()) return;
   modules[selectedTab]?.render();
 }
 
@@ -95,11 +113,14 @@ document.querySelector("#reset-trip").addEventListener("click", () => {
   if (!window.confirm(`Clear all people and expenses in "${group.name}"? Other trips will not be affected.`)) return;
   const previousPeople = group.people;
   const previousExpenses = group.expenses;
+  const previousPayments = group.payments;
   group.people = [];
   group.expenses = [];
+  group.payments = [];
   if (!persist()) {
     group.people = previousPeople;
     group.expenses = previousExpenses;
+    group.payments = previousPayments;
     modules.split.render();
     return;
   }
@@ -108,6 +129,12 @@ document.querySelector("#reset-trip").addEventListener("click", () => {
   notify(`${group.name} was cleared. Other trips are unchanged.`);
 });
 document.querySelector("#reset-all").addEventListener("click", () => {
+  if (loaded.error && (loaded.unreadableData === null || !unreadableDataDownloaded)) {
+    notify(loaded.unreadableData !== null
+      ? "Download the unreadable-data recovery copy before resetting."
+      : "Saved storage could not be read. Reset was cancelled to protect your data.", true);
+    return;
+  }
   if (!window.confirm("Clear all trips, personal transactions, savings data, and the saved theme from this device? This cannot be undone.")) return;
   const replacement = initialState();
   try {
@@ -117,6 +144,7 @@ document.querySelector("#reset-all").addEventListener("click", () => {
     return;
   }
   Object.assign(state, replacement);
+  lastCommittedState = JSON.stringify(state);
   let themeError = null;
   try {
     localStorage.removeItem(THEME_KEY);
@@ -142,10 +170,34 @@ document.querySelector("#backup-download").addEventListener("click", () => {
     document.body.append(anchor);
     anchor.click();
     anchor.remove();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     notify("Your data backup has been downloaded.");
   } catch (error) {
     notify(error instanceof Error ? `Could not create a backup: ${error.message}` : "Could not create a backup.", true);
+  }
+});
+
+const unreadableBackupButton = document.querySelector("#unreadable-backup-download");
+if (loaded.unreadableData !== null) unreadableBackupButton.hidden = false;
+unreadableBackupButton.addEventListener("click", () => {
+  if (typeof loaded.unreadableData !== "string") {
+    notify("There is no readable recovery copy available to download.", true);
+    return;
+  }
+  try {
+    const blob = new Blob([loaded.unreadableData], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `hisab-barabar-unreadable-recovery-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.append(anchor);
+    anchor.click();
+    anchor.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    unreadableDataDownloaded = true;
+    notify("The original unreadable saved data was downloaded. You can now restore a valid backup or continue.");
+  } catch (error) {
+    notify(error instanceof Error ? `Could not download the recovery copy: ${error.message}` : "Could not download the recovery copy.", true);
   }
 });
 
@@ -155,12 +207,22 @@ document.querySelector("#backup-file").addEventListener("change", async (event) 
   if (!file) return;
   try {
     const replacement = parseBackup(await file.text());
+    if (loaded.error && (loaded.unreadableData === null || !unreadableDataDownloaded)) {
+      notify(loaded.unreadableData
+        ? "Download the unreadable-data recovery copy before replacing it."
+        : "Saved data could not be read, and no recovery copy is available. Restore was cancelled.", true);
+      return;
+    }
     if (!window.confirm("Restore this backup? It will replace all current Hisab Barabar data on this device.")) {
       input.value = "";
       return;
     }
     saveState(replacement);
     Object.assign(state, replacement);
+    lastCommittedState = JSON.stringify(state);
+    loaded.error = null;
+    loaded.unreadableData = null;
+    unreadableBackupButton.hidden = true;
     modules.split.render();
     modules.ca.render();
     modules.grow.render();
@@ -203,7 +265,12 @@ window.addEventListener("appinstalled", () => {
 });
 
 activateTab(state.activeTab, false);
-if (loaded.error) notify(`${loaded.error} A fresh workspace is ready; try restoring a backup if you have one.`, true);
+if (loaded.error) {
+  const recoveryMessage = loaded.unreadableData !== null
+    ? "Your original saved data has not been overwritten. Download its recovery copy or restore a backup."
+    : "This session is read-only because no readable saved-data copy is available.";
+  notify(`${loaded.error} ${recoveryMessage}`, true);
+}
 else if (loaded.migrated) {
   if (persist()) notify("Your existing shared expenses were brought into the new Split tab.");
 }

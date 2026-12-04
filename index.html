@@ -104,6 +104,9 @@
               <div class="card-heading"><div><h3>Settle up</h3><p>Who pays whom to square things?</p></div><span class="heading-symbol amber-symbol">↗</span></div>
               <div id="settlement-list" class="settlement-list"></div>
               <p id="settled-state" class="empty-note settled-note">✓ All settled up — nice.</p>
+              <h4 class="history-heading">Payment history</h4>
+              <div id="payment-history" class="payment-history"></div>
+              <p id="payment-history-empty" class="empty-note">Recorded payments will appear here.</p>
               <button id="copy-summary" class="button button-outline full-width" type="button">Copy WhatsApp summary</button>
             </section>
             <section class="card">
@@ -195,6 +198,7 @@
       <p class="eyebrow">YOUR DATA, YOURS</p><h2>Backup & restore</h2><p class="dialog-copy">Your records are saved locally in this browser. Keep a backup somewhere safe.</p>
       <button id="backup-download" class="button button-primary full-width" type="button">↓ Export Backup (.json)</button>
       <label class="button button-outline full-width restore-button" for="backup-file">↑ Import Backup (.json)</label>
+      <button id="unreadable-backup-download" class="button button-outline full-width restore-button" type="button" hidden>Download unreadable-data recovery copy</button>
       <input id="backup-file" class="sr-only" type="file" accept=".json,application/json" />
       <p class="dialog-note">Importing replaces all current data on this device.</p>
     </dialog>
@@ -219,7 +223,22 @@
       <label class="field">UPI or bank message<textarea id="sms-text" rows="5" placeholder="Paste your transaction message here…"></textarea></label>
       <button id="sms-parse" class="button button-secondary full-width" type="button">Find amount</button>
       <p id="sms-result" class="sms-result" role="status"></p>
+      <div id="sms-review" class="sms-review" hidden>
+        <label class="field">Description<input id="sms-description" type="text" maxlength="100" /></label>
+        <label class="field">Amount (₹)<input id="sms-amount" type="number" min="0.01" step="0.01" inputmode="decimal" /></label>
+        <label class="field">Type<select id="sms-type"><option value="expense">Expense</option><option value="income">Income</option></select></label>
+        <label class="field">Category<select id="sms-category"><option>Food</option><option>Transport</option><option>Shopping</option><option>Housing</option><option>Bills</option><option>Health</option><option>Entertainment</option><option>Income</option><option>Other</option></select></label>
+      </div>
       <button id="sms-save" class="button button-primary full-width" type="button" hidden>Use this transaction</button>
+    </dialog>
+
+    <dialog id="payment-dialog" class="app-dialog">
+      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close payment form">×</button></form>
+      <p class="eyebrow">SETTLEMENT PAYMENT</p><h2>Record a payment</h2><p id="payment-context" class="dialog-copy"></p>
+      <form id="payment-form" class="payment-form">
+        <label class="field">Amount paid (₹)<input id="payment-amount" type="number" min="0.01" step="0.01" inputmode="decimal" required /></label>
+        <div class="payment-form-actions"><button id="payment-cancel" class="button button-outline" type="button">Cancel</button><button class="button button-primary" type="submit">Save payment</button></div>
+      </form>
     </dialog>
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
