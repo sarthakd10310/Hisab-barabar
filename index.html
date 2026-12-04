@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -26,7 +26,7 @@
         </a>
         <div class="topbar-actions">
           <button id="settings-open" class="icon-button" type="button" aria-label="Open settings" title="Settings">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" stroke="currentColor" stroke-width="1.8" /><path d="m19.4 15 .1.1 1.2.9-1.2 2.1-1.5-.5a7.7 7.7 0 0 1-1.5.9l-.3 1.6h-2.4l-.3-1.6a7.7 7.7 0 0 1-1.5-.9l-1.5.5-1.2-2.1 1.2-.9a7.8 7.8 0 0 1 0-1.8l-1.2-.9 1.2-2.1 1.5.5a7.7 7.7 0 0 1 1.5-.9l.3-1.6h2.4l.3 1.6a7.7 7.7 0 0 1 1.5.9l1.5-.5 1.2 2.1-1.2.9a7.8 7.8 0 0 1-.1 1.7Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" /></svg>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="./icons.svg#settings"></use></svg>
           </button>
         </div>
       </header>
@@ -67,19 +67,19 @@
           <div><p class="eyebrow">TRIPS & HANGOUTS</p><h2>Make every rupee count</h2><p class="subtle-copy">Share costs clearly and settle up fairly.</p></div>
         </div>
         <div class="trip-toolbar">
-          <div class="trip-label"><span class="trip-label-icon" aria-hidden="true">⌖</span><div><strong>Trips & groups</strong><small>Keep each group's spending separate</small></div></div>
+          <div class="trip-label"><span class="trip-label-icon" aria-hidden="true"><svg class="icon"><use href="./icons.svg#trip"></use></svg></span><div><strong>Trips & groups</strong><small>Keep each group's spending separate</small></div></div>
           <div class="group-switcher">
             <label class="sr-only" for="group-select">Choose a trip or group</label>
             <select id="group-select" aria-label="Choose a trip or group"></select>
-            <button id="add-group" class="button button-secondary" type="button">＋ New Trip</button>
+            <button id="add-group" class="button button-secondary" type="button"><svg class="icon"><use href="./icons.svg#add"></use></svg>New Trip</button>
             <button id="edit-group" class="button button-outline" type="button">Trip settings</button>
-            <button id="delete-group" class="icon-button delete-group" type="button" aria-label="Delete current trip" title="Delete current trip">×</button>
+            <button id="delete-group" class="icon-button delete-group" type="button" aria-label="Delete current trip" title="Delete current trip"><svg class="icon"><use href="./icons.svg#trash"></use></svg></button>
           </div>
         </div>
         <div class="split-layout">
           <div class="stack">
             <section class="card">
-              <div class="card-heading"><div><h3>Add an expense</h3><p>Record the bill and choose how to share it.</p></div><span class="heading-symbol green-symbol">＋</span></div>
+              <div class="card-heading"><div><h3>Add an expense</h3><p>Record the bill and choose how to share it.</p></div><span class="heading-symbol green-symbol"><svg class="icon"><use href="./icons.svg#add"></use></svg></span></div>
               <form id="split-expense-form" class="form-grid">
                 <label class="field field-wide">What was it for?<input id="split-description" type="text" maxlength="80" placeholder="Dinner, cab, groceries…" required /></label>
                 <label class="field"><span class="field-label">Amount (<span id="split-currency-label">INR</span>)</span><input id="split-amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required /></label>
@@ -109,20 +109,20 @@
 
           <div class="stack">
             <section class="card settlement-card">
-              <div class="card-heading"><div><h3>Settle up</h3><p>Who pays whom to square things?</p></div><span class="heading-symbol amber-symbol">↗</span></div>
+              <div class="card-heading"><div><h3>Settle up</h3><p>Who pays whom to square things?</p></div><span class="heading-symbol amber-symbol"><svg class="icon"><use href="./icons.svg#settlement"></use></svg></span></div>
               <div id="personal-balance" class="personal-balance" aria-label="Your balance in this trip" hidden>
                 <div><span>You owe</span><strong id="you-owe">₹0</strong></div>
                 <div><span>You get</span><strong id="you-get">₹0</strong></div>
               </div>
               <div id="settlement-list" class="settlement-list"></div>
-              <p id="settled-state" class="empty-note settled-note">✓ All settled up — nice.</p>
+              <p id="settled-state" class="empty-note settled-note"><svg class="icon"><use href="./icons.svg#check"></use></svg>All settled up — nice.</p>
               <h4 class="history-heading">Payment history</h4>
               <div id="payment-history" class="payment-history"></div>
               <p id="payment-history-empty" class="empty-note">Recorded payments will appear here.</p>
               <button id="copy-summary" class="button button-outline full-width" type="button">Copy WhatsApp summary</button>
             </section>
             <section class="card">
-              <div class="card-heading"><div><h3>Expense history</h3><p id="split-summary">No expenses yet</p></div><span class="heading-symbol blue-symbol">▤</span></div>
+              <div class="card-heading"><div><h3>Expense history</h3><p id="split-summary">No expenses yet</p></div><span class="heading-symbol blue-symbol"><svg class="icon"><use href="./icons.svg#receipt"></use></svg></span></div>
               <details class="section-disclosure history-disclosure">
                 <summary>Filter, search, or export</summary>
                 <div class="history-tools">
@@ -148,9 +148,9 @@
         <div class="ca-layout">
           <div class="stack">
             <section class="card">
-              <div class="card-heading"><div><h3>Add a transaction</h3><p>Say it naturally or enter it yourself.</p></div><span class="heading-symbol green-symbol">◷</span></div>
+              <div class="card-heading"><div><h3>Add a transaction</h3><p>Say it naturally or enter it yourself.</p></div><span class="heading-symbol green-symbol"><svg class="icon"><use href="./icons.svg#spending"></use></svg></span></div>
               <div class="voice-row">
-                <button id="voice-button" class="button button-secondary voice-button" type="button"><span aria-hidden="true">🎙</span> Speak a transaction</button>
+                <button id="voice-button" class="button button-secondary voice-button" type="button"><svg class="icon"><use href="./icons.svg#mic"></use></svg>Speak a transaction</button>
                 <label class="voice-language-field">Voice language
                   <select id="voice-language" aria-label="Voice language">
                     <option value="en-IN">English (India)</option>
@@ -176,7 +176,7 @@
               </details>
               <details class="section-disclosure personal-quick-add">
                 <summary>My Quick-Add Chips</summary>
-                <div class="personal-quick-heading"><h4>My Quick-Add Chips</h4><button id="quick-add-open" class="text-button" type="button">＋ Add Preset</button></div>
+                <div class="personal-quick-heading"><h4>My Quick-Add Chips</h4><button id="quick-add-open" class="text-button" type="button"><svg class="icon"><use href="./icons.svg#add"></use></svg>Add Preset</button></div>
                 <div id="custom-quick-add" class="custom-quick-add"></div>
                 <p id="custom-quick-empty" class="empty-note">Add your own 1-tap daily shortcuts.</p>
               </details>
@@ -184,7 +184,7 @@
                 <summary>Categories</summary>
                 <button id="categories-open" class="button button-outline" type="button">Manage Categories</button>
               </details>
-              <button id="sms-open" class="text-button" type="button">↳ Paste UPI / bank SMS</button>
+              <button id="sms-open" class="text-button" type="button"><svg class="icon"><use href="./icons.svg#sms"></use></svg>Paste UPI / bank SMS</button>
             </section>
             <section class="card">
               <div class="card-heading"><div><h3 id="ca-month-heading">This month</h3><p>Browse and search this month's personal transactions.</p></div><span id="ca-count" class="count-badge">0</span></div>
@@ -206,12 +206,12 @@
           </div>
           <div class="stack chart-stack">
             <section class="card chart-card">
-              <div class="card-heading"><div><h3>Expense breakdown</h3><p>Expenses recorded this month.</p></div><span class="heading-symbol purple-symbol">◔</span></div>
+              <div class="card-heading"><div><h3>Expense breakdown</h3><p>Expenses recorded this month.</p></div><span class="heading-symbol purple-symbol"><svg class="icon"><use href="./icons.svg#chart"></use></svg></span></div>
               <div class="chart-wrap"><canvas id="category-chart" aria-label="Doughnut chart of this month's expenses by category"></canvas><p id="category-chart-empty" class="chart-empty">Add expenses to see your breakdown.</p></div>
               <div id="category-legend" class="chart-legend"></div>
             </section>
             <section class="card chart-card">
-              <div class="card-heading"><div><h3>Income breakdown</h3><p>Income recorded this month.</p></div><span class="heading-symbol green-symbol">◔</span></div>
+              <div class="card-heading"><div><h3>Income breakdown</h3><p>Income recorded this month.</p></div><span class="heading-symbol green-symbol"><svg class="icon"><use href="./icons.svg#chart"></use></svg></span></div>
               <div class="chart-wrap"><canvas id="income-chart" aria-label="Doughnut chart of this month's income by category"></canvas><p id="income-chart-empty" class="chart-empty">Add income to see your breakdown.</p></div>
               <div id="income-legend" class="chart-legend"></div>
             </section>
@@ -222,7 +222,7 @@
       <section class="tab-panel" id="panel-grow" role="tabpanel" aria-labelledby="nav-goals" hidden>
         <div class="panel-heading"><div><p class="eyebrow">SAVINGS & WEALTH BUILDER</p><h2>Grow steadily</h2></div><span class="privacy-chip">Small steps, big plans</span></div>
         <section class="card allocator-card">
-          <div class="card-heading"><div><h3>Monthly budget split</h3><p>A flexible plan for your monthly take-home.</p></div><span class="heading-symbol green-symbol">◒</span></div>
+          <div class="card-heading"><div><h3>Monthly budget split</h3><p>A flexible plan for your monthly take-home.</p></div><span class="heading-symbol green-symbol"><svg class="icon"><use href="./icons.svg#budget"></use></svg></span></div>
           <div class="allocator-input"><label class="field"><span class="field-label">Monthly take-home income (INR)</span><input id="allocator-income" type="number" min="0" step="100" inputmode="decimal" placeholder="₹ 80,000" /></label><p class="subtle-copy">Choose your percentages below. The defaults are 50 / 30 / 20.</p></div>
           <form id="allocation-form" class="allocation-form">
             <label class="field">Needs (%)<input class="allocation-percent" id="allocation-needs" type="number" min="0" max="100" step="1" required /></label>
@@ -235,7 +235,7 @@
         </section>
         <div class="grow-layout">
           <section class="card">
-            <div class="card-heading"><div><h3>Step-up SIP calculator</h3><p>See how consistent investing can build over time.</p></div><span class="heading-symbol purple-symbol">↗</span></div>
+            <div class="card-heading"><div><h3>Step-up SIP calculator</h3><p>See how consistent investing can build over time.</p></div><span class="heading-symbol purple-symbol"><svg class="icon"><use href="./icons.svg#trend"></use></svg></span></div>
             <form id="sip-form" class="form-grid compact-form">
               <label class="field"><span class="field-label">Monthly SIP (INR)</span><input id="sip-monthly" type="number" min="0" step="100" value="5000" inputmode="decimal" /></label>
               <label class="field">Annual step-up (%)<input id="sip-stepup" type="number" min="0" max="100" step="0.5" value="10" inputmode="decimal" /></label>
@@ -247,8 +247,8 @@
             <div class="chart-wrap sip-chart-wrap"><canvas id="sip-chart" aria-label="SIP invested amount and estimated growth chart"></canvas></div>
           </section>
           <section class="card goals-card">
-            <div class="card-heading"><div><h3>Savings goals</h3><p>Make room for what matters to you.</p></div><span class="heading-symbol amber-symbol">☆</span></div>
-            <form id="goal-form" class="goal-form"><label class="sr-only" for="goal-name">Goal name</label><input id="goal-name" type="text" maxlength="40" placeholder="New goal (e.g. Emergency Fund)" required /><label class="sr-only" for="goal-target">Goal target in rupees</label><input id="goal-target" type="number" min="1" step="any" inputmode="decimal" placeholder="Target ₹" required /><button class="button button-secondary" type="submit" aria-label="Add savings goal">＋</button></form>
+            <div class="card-heading"><div><h3>Savings goals</h3><p>Make room for what matters to you.</p></div><span class="heading-symbol amber-symbol"><svg class="icon"><use href="./icons.svg#goals"></use></svg></span></div>
+            <form id="goal-form" class="goal-form"><label class="sr-only" for="goal-name">Goal name</label><input id="goal-name" type="text" maxlength="40" placeholder="New goal (e.g. Emergency Fund)" required /><label class="sr-only" for="goal-target">Goal target in rupees</label><input id="goal-target" type="number" min="1" step="any" inputmode="decimal" placeholder="Target ₹" required /><button class="button button-secondary" type="submit" aria-label="Add savings goal"><svg class="icon"><use href="./icons.svg#add"></use></svg></button></form>
             <div id="goals-list" class="goals-list"></div>
             <p id="goals-empty" class="empty-note">Create your first savings goal above.</p>
           </section>
@@ -261,15 +261,15 @@
     </main>
 
     <nav class="bottom-nav" aria-label="Main navigation">
-      <button class="nav-item is-active" id="nav-home" type="button" data-tab="home" aria-current="page" aria-controls="panel-home"><span aria-hidden="true">⌂</span><small>Home</small></button>
-      <button class="nav-item" id="nav-groups" type="button" data-tab="split" aria-controls="panel-split"><span aria-hidden="true">⇄</span><small>Groups</small></button>
-      <button class="nav-item" id="nav-spending" type="button" data-tab="spending" aria-controls="panel-spending"><span aria-hidden="true">◷</span><small>Spending</small></button>
-      <button class="nav-item" id="nav-goals" type="button" data-tab="grow" aria-controls="panel-grow"><span aria-hidden="true">↗</span><small>Goals</small></button>
+      <button class="nav-item is-active" id="nav-home" type="button" data-tab="home" aria-current="page" aria-controls="panel-home"><span aria-hidden="true"><svg class="icon"><use href="./icons.svg#home"></use></svg></span><small>Home</small></button>
+      <button class="nav-item" id="nav-groups" type="button" data-tab="split" aria-controls="panel-split"><span aria-hidden="true"><svg class="icon"><use href="./icons.svg#groups"></use></svg></span><small>Groups</small></button>
+      <button class="nav-item" id="nav-spending" type="button" data-tab="spending" aria-controls="panel-spending"><span aria-hidden="true"><svg class="icon"><use href="./icons.svg#spending"></use></svg></span><small>Spending</small></button>
+      <button class="nav-item" id="nav-goals" type="button" data-tab="grow" aria-controls="panel-grow"><span aria-hidden="true"><svg class="icon"><use href="./icons.svg#goals"></use></svg></span><small>Goals</small></button>
     </nav>
-    <button id="floating-add" class="floating-add" type="button" aria-label="Add an expense"><span aria-hidden="true">＋</span></button>
+    <button id="floating-add" class="floating-add" type="button" aria-label="Add an expense"><svg class="icon"><use href="./icons.svg#add"></use></svg></button>
 
     <dialog id="settings-dialog" class="app-dialog">
-      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close settings">×</button></form>
+      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close settings"><svg class="icon"><use href="./icons.svg#close"></use></svg></button></form>
       <p class="eyebrow">YOUR DATA, YOURS</p><h2>Settings</h2>
       <label class="field settings-theme-field">Appearance
         <select id="theme-mode" aria-label="Appearance">
@@ -280,8 +280,8 @@
       </label>
       <button id="install-app" class="button button-outline full-width" type="button">Install or add to home screen</button>
       <p class="dialog-copy">Your records are saved locally in this browser. Keep a backup somewhere safe.</p>
-      <button id="backup-download" class="button button-primary full-width" type="button">↓ Export Backup (.json)</button>
-      <label class="button button-outline full-width restore-button" for="backup-file">↑ Import Backup (.json)</label>
+      <button id="backup-download" class="button button-primary full-width" type="button"><svg class="icon"><use href="./icons.svg#download"></use></svg>Export Backup (.json)</button>
+      <label class="button button-outline full-width restore-button" for="backup-file"><svg class="icon"><use href="./icons.svg#upload"></use></svg>Import Backup (.json)</label>
       <button id="unreadable-backup-download" class="button button-outline full-width restore-button" type="button" hidden>Download unreadable-data recovery copy</button>
       <input id="backup-file" class="sr-only" type="file" accept=".json,application/json" />
       <p class="dialog-note">Importing replaces all current data on this device.</p>
@@ -289,7 +289,7 @@
     </dialog>
 
     <dialog id="group-dialog" class="app-dialog">
-      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close trip settings">×</button></form>
+      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close trip settings"><svg class="icon"><use href="./icons.svg#close"></use></svg></button></form>
       <p class="eyebrow">TRIPS & GROUPS</p><h2 id="group-dialog-title">New trip</h2>
       <form id="group-form" class="dialog-form">
         <label class="field">Trip name<input id="group-name" type="text" maxlength="50" required /></label>
@@ -299,7 +299,7 @@
     </dialog>
 
     <dialog id="reset-dialog" class="app-dialog reset-dialog">
-      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close reset options">×</button></form>
+      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close reset options"><svg class="icon"><use href="./icons.svg#close"></use></svg></button></form>
       <p class="eyebrow">CLEAR SAVED DATA</p><h2>Reset Hisab Barabar</h2><p class="dialog-copy">Choose what to clear. You’ll be asked to confirm before anything is removed.</p>
       <button id="reset-trip" class="button button-outline full-width reset-choice" type="button">Reset this trip <small>Clear its people, expenses, and settlements</small></button>
       <button id="reset-all" class="button button-danger full-width reset-choice" type="button">Reset all app data <small>Clear all trips, personal records, and settings</small></button>
@@ -333,7 +333,7 @@
     </dialog>
 
     <dialog id="quick-add-dialog" class="app-dialog quick-add-dialog" aria-labelledby="quick-add-title">
-      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close quick add">×</button></form>
+      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close quick add"><svg class="icon"><use href="./icons.svg#close"></use></svg></button></form>
       <p class="eyebrow">QUICK ADD</p><h2 id="quick-add-title">Add an expense</h2>
       <form id="quick-add-form" class="quick-add-form">
         <label class="field">Description<input id="quick-add-description" type="text" maxlength="80" placeholder="Coffee, groceries…" required /></label>
@@ -357,14 +357,14 @@
     </dialog>
 
     <dialog id="install-help-dialog" class="app-dialog">
-      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close install instructions">×</button></form>
+      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close install instructions"><svg class="icon"><use href="./icons.svg#close"></use></svg></button></form>
       <p class="eyebrow">INSTALL THE APP</p><h2>Add Hisab Barabar</h2><p class="dialog-copy">If an install prompt is not available, use your browser menu:</p>
-      <ol class="install-steps"><li>Tap the 3 dots ⋮ in Chrome.</li><li>Tap “Install app” or “Add to Home screen”.</li></ol>
+      <ol class="install-steps"><li>Open the browser menu.</li><li>Tap “Install app” or “Add to Home screen”.</li></ol>
       <p class="dialog-note">On iPhone or iPad, tap Share in Safari, then “Add to Home Screen”.</p>
     </dialog>
 
     <dialog id="sms-dialog" class="app-dialog">
-      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close SMS parser">×</button></form>
+      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close SMS parser"><svg class="icon"><use href="./icons.svg#close"></use></svg></button></form>
       <p class="eyebrow">SMART IMPORT</p><h2>Paste a bank SMS</h2><p class="dialog-copy">We’ll look for the transaction amount and suggest a category. Nothing is sent anywhere.</p>
       <label class="field">UPI or bank message<textarea id="sms-text" rows="5" placeholder="Paste your transaction message here…"></textarea></label>
       <button id="sms-parse" class="button button-secondary full-width" type="button">Find amount</button>
@@ -379,20 +379,20 @@
     </dialog>
 
     <dialog id="categories-dialog" class="app-dialog">
-      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close category manager">×</button></form>
+      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close category manager"><svg class="icon"><use href="./icons.svg#close"></use></svg></button></form>
       <p class="eyebrow">PERSONALIZE YOUR TRACKING</p><h2>Manage Categories</h2>
       <form id="category-form" class="dialog-form">
         <label class="field">Category name<input id="category-name" type="text" maxlength="32" placeholder="e.g. Gym" required /></label>
         <label class="field">Type<select id="category-type"><option value="expense">Expense</option><option value="income">Income</option></select></label>
         <label class="field">Emoji or icon<input id="category-emoji" type="text" maxlength="8" placeholder="🏷️" /></label>
-        <button class="button button-primary full-width" type="submit">＋ Add Category</button>
+        <button class="button button-primary full-width" type="submit"><svg class="icon"><use href="./icons.svg#add"></use></svg>Add Category</button>
       </form>
       <div id="custom-category-list" class="custom-category-list"></div>
       <p id="custom-category-empty" class="empty-note">Your custom categories will appear here.</p>
     </dialog>
 
     <dialog id="preset-dialog" class="app-dialog">
-      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close preset form">×</button></form>
+      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close preset form"><svg class="icon"><use href="./icons.svg#close"></use></svg></button></form>
       <p class="eyebrow">YOUR DAILY SHORTCUTS</p><h2>Add a quick preset</h2>
       <form id="preset-form" class="dialog-form">
         <label class="field">Button label<input id="preset-description" type="text" maxlength="60" placeholder="☕ Chai" required /></label>
@@ -404,7 +404,7 @@
     </dialog>
 
     <dialog id="payment-dialog" class="app-dialog">
-      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close payment form">×</button></form>
+      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close payment form"><svg class="icon"><use href="./icons.svg#close"></use></svg></button></form>
       <p class="eyebrow">SETTLEMENT PAYMENT</p><h2>Record a payment</h2><p id="payment-context" class="dialog-copy"></p>
       <form id="payment-form" class="payment-form">
         <label class="field"><span class="field-label">Amount paid (<span id="payment-currency-label">INR</span>)</span><input id="payment-amount" type="number" min="0.01" step="0.01" inputmode="decimal" required /></label>
@@ -413,7 +413,7 @@
     </dialog>
 
     <dialog id="goal-money-dialog" class="app-dialog">
-      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close goal transaction">×</button></form>
+      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close goal transaction"><svg class="icon"><use href="./icons.svg#close"></use></svg></button></form>
       <p class="eyebrow">GOAL TRANSACTION</p><h2 id="goal-money-title">Add to goal</h2><p id="goal-money-context" class="dialog-copy"></p>
       <form id="goal-money-form" class="dialog-form">
         <label class="field"><span class="field-label">Amount (INR)</span><input id="goal-money-amount" type="number" min="0.01" step="0.01" inputmode="decimal" required /></label>

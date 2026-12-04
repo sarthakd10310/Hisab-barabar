@@ -1,4 +1,5 @@
 import { createId, formatPaiseInput, formatRupees, parseRupeesToPaise } from "./storage.js";
+import { createIcon } from "./icons.js";
 
 const $ = (selector) => document.querySelector(selector);
 const ALLOCATIONS = [
@@ -232,9 +233,10 @@ export function initGrow(state, { save, notify }) {
       withdraw.disabled = goal.saved === 0;
       withdraw.setAttribute("aria-label", `Withdraw savings from ${goal.name}`);
       withdraw.addEventListener("click", () => openGoalMoneyDialog(goal, "withdraw"));
-      const remove = make("button", "goal-remove", "×");
+      const remove = make("button", "goal-remove");
       remove.type = "button";
       remove.setAttribute("aria-label", `Remove ${goal.name} savings goal`);
+      remove.append(createIcon("trash"));
       remove.addEventListener("click", () => {
         state.grow.goals = state.grow.goals.filter(({ id }) => id !== goal.id);
         commit(`${goal.name} goal removed.`);

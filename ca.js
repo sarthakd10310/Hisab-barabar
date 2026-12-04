@@ -8,6 +8,7 @@ import {
   parseRupeesToPaise,
   toDateInputValue,
 } from "./storage.js";
+import { createIcon } from "./icons.js";
 
 const $ = (selector) => document.querySelector(selector);
 const CATEGORY_RULES = [
@@ -194,9 +195,10 @@ export function initCA(state, { save, notify }) {
       add.setAttribute("aria-label", `Add ${preset.description}, ${formatRupees(preset.amount)}`);
       add.append(make("span", "", preset.description), make("strong", "", formatRupees(preset.amount)));
       add.addEventListener("click", () => addTransaction(preset));
-      const remove = make("button", "delete-button preset-delete", "×");
+      const remove = make("button", "delete-button preset-delete");
       remove.type = "button";
       remove.setAttribute("aria-label", `Delete preset ${preset.description}`);
+      remove.append(createIcon("trash"));
       remove.addEventListener("click", () => {
         state.ca.quickAddPresets = state.ca.quickAddPresets.filter(({ id }) => id !== preset.id);
         commit("Quick-add preset deleted.");

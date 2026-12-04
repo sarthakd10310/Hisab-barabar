@@ -9,6 +9,7 @@ import {
   toDateInputValue,
   downloadCsv,
 } from "./storage.js";
+import { createIcon } from "./icons.js";
 
 const $ = (selector) => document.querySelector(selector);
 const escapeUpi = (upi, name, amount) => `upi://pay?pa=${encodeURIComponent(upi)}&pn=${encodeURIComponent(name)}&am=${formatPaiseInput(amount, true)}&cu=INR&tn=${encodeURIComponent("Hisab Barabar settlement")}`;
@@ -686,7 +687,7 @@ export function initSplit(state, { save, notify, confirm }) {
         const to = group.people.find(({ id }) => id === transfer.to)?.name || "Someone";
         return `• ${from} pays ${to} ${formatAmount(transfer.amount, group.currency)}`;
       }).join("\n")}`
-      : `*${group.name}*\nAll settled up! 🎉`;
+      : `*${group.name}*\nAll settled up!`;
     try {
       if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(summary);
       else {
