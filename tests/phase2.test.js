@@ -40,7 +40,7 @@ test("version 4 trip data migrates to INR without changing expenses", () => {
     createdAt: "2026-03-10T12:00:00.000Z",
   }];
   const normalized = sanitizeState(old);
-  assert.equal(normalized.version, 7);
+  assert.equal(normalized.version, 8);
   assert.equal(normalized.groups[0].currency, "INR");
   assert.equal(normalized.groups[0].people[0].isMe, false);
   assert.deepEqual(normalized.grow.budgetSplit, { needs: 50, wants: 30, savings: 20 });
@@ -55,9 +55,23 @@ test("version 5 data keeps user goals and receives a default editable budget spl
   delete old.grow.budgetSplit;
   old.grow.goals = [{ id: "goal-1", name: "Camera", target: 200000, saved: 50000 }];
   const normalized = sanitizeState(old);
-  assert.equal(normalized.version, 7);
+  assert.equal(normalized.version, 8);
   assert.deepEqual(normalized.grow.goals, old.grow.goals);
   assert.deepEqual(normalized.grow.budgetSplit, { needs: 50, wants: 30, savings: 20 });
+});
+
+test("fresh state starts on Home while older backups keep their existing profile", () => {
+  const fresh = initialState();
+  assert.equal(fresh.activeTab, "home");
+  assert.equal(fresh.onboardingComplete, false);
+
+  const existing = initialState();
+  existing.version = 7;
+  existing.activeTab = "ca";
+  delete existing.onboardingComplete;
+  const migrated = sanitizeState(existing);
+  assert.equal(migrated.activeTab, "spending");
+  assert.equal(migrated.onboardingComplete, true);
 });
 
 test("editable budget allocations total exactly to the paise", () => {
@@ -124,6 +138,8 @@ test("trip currencies format integer minor units without floating-point loss", (
   assert.equal(formatMoney(123456789, "USD"), "US$1,234,567.89");
   assert.equal(formatMoney(123456789, "INR"), "₹12,34,567.89");
   assert.equal(formatMoney(Number.MAX_SAFE_INTEGER, "USD").endsWith(".91"), true);
+  assert.equal(formatMoney(12345n, "EUR"), "€123.45");
+  assert.equal(formatMoney(900719925474099300n, "USD"), "US$9,007,199,254,740,993");
   assert.throws(() => formatMoney(100, "JPY"), /Unsupported currency/);
 });
 

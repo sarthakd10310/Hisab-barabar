@@ -25,39 +25,47 @@
           <span>Hisab Barabar</span>
         </a>
         <div class="topbar-actions">
-          <button id="settings-open" class="action-pill" type="button" aria-label="Backup and restore" title="Backup and restore">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v11m0-11L8 7m4-4 4 4M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-            <span>Backup</span>
+          <button id="settings-open" class="icon-button" type="button" aria-label="Open settings" title="Settings">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" stroke="currentColor" stroke-width="1.8" /><path d="m19.4 15 .1.1 1.2.9-1.2 2.1-1.5-.5a7.7 7.7 0 0 1-1.5.9l-.3 1.6h-2.4l-.3-1.6a7.7 7.7 0 0 1-1.5-.9l-1.5.5-1.2-2.1 1.2-.9a7.8 7.8 0 0 1 0-1.8l-1.2-.9 1.2-2.1 1.5.5a7.7 7.7 0 0 1 1.5-.9l.3-1.6h2.4l.3 1.6a7.7 7.7 0 0 1 1.5.9l1.5-.5 1.2 2.1-1.2.9a7.8 7.8 0 0 1-.1 1.7Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" /></svg>
           </button>
-          <button id="theme-toggle" class="action-pill" type="button" aria-label="Switch to light mode" aria-pressed="true" title="Toggle theme">
-            <svg class="moon-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 15.2A8.5 8.5 0 0 1 8.8 4 8.5 8.5 0 1 0 20 15.2Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-            <svg class="sun-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8" /><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
-            <span>Theme</span>
-          </button>
-          <button id="reset-open" class="action-pill reset-pill" type="button" aria-label="Reset data" title="Reset current trip or all app data">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-            <span>Reset</span>
-          </button>
-          <button id="install-app" class="button button-small button-install" type="button">Install</button>
         </div>
       </header>
 
-      <section class="welcome">
-        <div>
-          <p class="eyebrow">YOUR MONEY, IN BALANCE</p>
-          <h1>Make every rupee <span>count.</span></h1>
-          <p class="welcome-copy">Split fairly, spend mindfully, and grow steadily.</p>
+      <section class="tab-panel is-active" id="panel-home" role="tabpanel" aria-labelledby="nav-home">
+        <section class="home-hero">
+          <p class="eyebrow">HISAB BARABAR</p>
+          <h1>Hisaab clear, dosti safe.</h1>
+          <p>Keep shared expenses fair, daily spending clear, and your plans growing.</p>
+        </section>
+        <div class="home-balance-grid">
+          <section class="card home-balance-card">
+            <h2>You owe</h2>
+            <div id="home-owe" class="home-currency-list"></div>
+          </section>
+          <section class="card home-balance-card">
+            <h2>You get</h2>
+            <div id="home-get" class="home-currency-list"></div>
+          </section>
         </div>
-        <div class="welcome-mark" aria-hidden="true">₹</div>
+        <section class="home-safe-card">
+          <div><p class="eyebrow">SAFE TO SPEND TODAY</p><h2 id="home-safe-to-spend">₹0</h2><p id="home-safe-caption">Set a monthly budget in Spending for a daily guide.</p></div>
+        </section>
+        <div class="home-lists">
+          <section class="card">
+            <div class="card-heading"><div><h2>Trips and groups</h2><p>Open a group to review its balance.</p></div></div>
+            <div id="home-trips" class="home-list"></div>
+          </section>
+          <section class="card">
+            <div class="card-heading"><div><h2>Recent activity</h2><p>Your latest shared and personal entries.</p></div></div>
+            <div id="home-recent" class="home-list"></div>
+          </section>
+        </div>
       </section>
 
-      <nav class="tabs" aria-label="Finance tools" role="tablist">
-        <button class="tab-button is-active" id="tab-split" type="button" role="tab" aria-selected="true" aria-controls="panel-split" data-tab="split"><span aria-hidden="true">⇄</span><span>Split</span></button>
-        <button class="tab-button" id="tab-ca" type="button" role="tab" aria-selected="false" aria-controls="panel-ca" data-tab="ca"><span aria-hidden="true">◷</span><span>My CA</span></button>
-        <button class="tab-button" id="tab-grow" type="button" role="tab" aria-selected="false" aria-controls="panel-grow" data-tab="grow"><span aria-hidden="true">↗</span><span>Grow</span></button>
-      </nav>
-
-      <section class="tab-panel is-active" id="panel-split" role="tabpanel" aria-labelledby="tab-split">
+      <section class="tab-panel" id="panel-split" role="tabpanel" aria-labelledby="nav-groups" hidden>
+        <div class="panel-heading split-intro">
+          <div><p class="eyebrow">TRIPS & HANGOUTS</p><h2>Make every rupee count</h2><p class="subtle-copy">Share costs clearly and settle up fairly.</p></div>
+        </div>
         <div class="trip-toolbar">
           <div class="trip-label"><span class="trip-label-icon" aria-hidden="true">⌖</span><div><strong>Trips & groups</strong><small>Keep each group's spending separate</small></div></div>
           <div class="group-switcher">
@@ -68,10 +76,6 @@
             <button id="delete-group" class="icon-button delete-group" type="button" aria-label="Delete current trip" title="Delete current trip">×</button>
           </div>
         </div>
-        <div class="panel-heading">
-          <div><p class="eyebrow">TRIPS & HANGOUTS</p><h2>Split together</h2></div>
-        </div>
-
         <div class="split-layout">
           <div class="stack">
             <section class="card">
@@ -89,14 +93,17 @@
             </section>
 
             <section class="card">
-              <div class="card-heading"><div><h3>Your people</h3><p>Add friends and their optional UPI details.</p></div><span class="heading-symbol purple-symbol">♧</span></div>
-              <form id="person-form" class="person-form">
-                <label class="sr-only" for="person-name">Person's name</label><input id="person-name" type="text" maxlength="40" placeholder="Name" required />
-                <label class="sr-only" for="person-upi">UPI ID (optional)</label><input id="person-upi" type="text" maxlength="100" placeholder="UPI ID (optional)" autocomplete="off" />
-                <button class="button button-secondary" type="submit">Add person</button>
-              </form>
-              <div id="person-list" class="person-list"></div>
-              <p id="people-empty" class="empty-note">Your group starts here. Add the people sharing expenses.</p>
+              <details class="section-disclosure">
+                <summary>Your people</summary>
+                <p class="subtle-copy">Add friends and their optional UPI details.</p>
+                <form id="person-form" class="person-form">
+                  <label class="sr-only" for="person-name">Person's name</label><input id="person-name" type="text" maxlength="40" placeholder="Name" required />
+                  <label class="sr-only" for="person-upi">UPI ID (optional)</label><input id="person-upi" type="text" maxlength="100" placeholder="UPI ID (optional)" autocomplete="off" />
+                  <button class="button button-secondary" type="submit">Add person</button>
+                </form>
+                <div id="person-list" class="person-list"></div>
+                <p id="people-empty" class="empty-note">Your group starts here. Add the people sharing expenses.</p>
+              </details>
             </section>
           </div>
 
@@ -116,11 +123,14 @@
             </section>
             <section class="card">
               <div class="card-heading"><div><h3>Expense history</h3><p id="split-summary">No expenses yet</p></div><span class="heading-symbol blue-symbol">▤</span></div>
-              <div class="history-tools">
-                <label class="field">Month<input id="split-month" type="month" aria-label="Filter shared expenses by month" /></label>
-                <label class="field">Search<input id="split-search" type="search" placeholder="Search expenses or people" /></label>
-                <button id="split-export" class="button button-outline" type="button">Export CSV</button>
-              </div>
+              <details class="section-disclosure history-disclosure">
+                <summary>Filter, search, or export</summary>
+                <div class="history-tools">
+                  <label class="field">Month<input id="split-month" type="month" aria-label="Filter shared expenses by month" /></label>
+                  <label class="field">Search<input id="split-search" type="search" placeholder="Search expenses or people" /></label>
+                  <button id="split-export" class="button button-outline" type="button">Export CSV</button>
+                </div>
+              </details>
               <div id="split-expense-list" class="transaction-list"></div>
               <p id="split-empty" class="empty-note">Shared expenses for this group will appear here.</p>
             </section>
@@ -128,8 +138,8 @@
         </div>
       </section>
 
-      <section class="tab-panel" id="panel-ca" role="tabpanel" aria-labelledby="tab-ca" hidden>
-        <div class="panel-heading"><div><p class="eyebrow">VOICE + SMART TRACKING</p><h2>My CA</h2></div><span class="privacy-chip">Private on this device</span></div>
+      <section class="tab-panel" id="panel-spending" role="tabpanel" aria-labelledby="nav-spending" hidden>
+        <div class="panel-heading"><div><p class="eyebrow">VOICE + SMART TRACKING</p><h2>Spending</h2></div><span class="privacy-chip">Private on this device</span></div>
         <section class="safe-card">
           <div><p class="eyebrow">DAILY SAFE-TO-SPEND</p><h2 id="safe-to-spend">₹0</h2><p id="safe-caption">Set a monthly budget to get your daily guide.</p></div>
           <label class="budget-field">Monthly budget <span class="rupee-input"><span>₹</span><input id="monthly-budget" type="number" min="0" step="100" inputmode="decimal" aria-label="Monthly budget in rupees" /></span></label>
@@ -160,13 +170,20 @@
                 <label class="field field-wide">Date<input id="ca-date" type="date" required /></label>
                 <div class="expense-form-actions field-wide"><button id="ca-submit" class="button button-primary" type="submit">Save transaction</button><button id="ca-cancel-edit" class="button button-outline" type="button" hidden>Cancel edit</button></div>
               </form>
-              <div class="quick-add"><span class="quick-label">QUICK ADD</span><div class="quick-chips"><button type="button" data-quick="Chai" data-amount="20" data-category="Food">Chai <b>₹20</b></button><button type="button" data-quick="Auto" data-amount="50" data-category="Transport">Auto <b>₹50</b></button><button type="button" data-quick="Lunch" data-amount="150" data-category="Food">Lunch <b>₹150</b></button></div></div>
-              <section class="personal-quick-add">
+              <details class="section-disclosure quick-disclosure">
+                <summary>Quick add</summary>
+                <div class="quick-chips"><button type="button" data-quick="Chai" data-amount="20" data-category="Food">Chai <b>₹20</b></button><button type="button" data-quick="Auto" data-amount="50" data-category="Transport">Auto <b>₹50</b></button><button type="button" data-quick="Lunch" data-amount="150" data-category="Food">Lunch <b>₹150</b></button></div>
+              </details>
+              <details class="section-disclosure personal-quick-add">
+                <summary>My Quick-Add Chips</summary>
                 <div class="personal-quick-heading"><h4>My Quick-Add Chips</h4><button id="quick-add-open" class="text-button" type="button">＋ Add Preset</button></div>
                 <div id="custom-quick-add" class="custom-quick-add"></div>
                 <p id="custom-quick-empty" class="empty-note">Add your own 1-tap daily shortcuts.</p>
-              </section>
-              <div class="ca-tools"><button id="categories-open" class="button button-outline" type="button">Manage Categories</button></div>
+              </details>
+              <details class="section-disclosure ca-tools">
+                <summary>Categories</summary>
+                <button id="categories-open" class="button button-outline" type="button">Manage Categories</button>
+              </details>
               <button id="sms-open" class="text-button" type="button">↳ Paste UPI / bank SMS</button>
             </section>
             <section class="card">
@@ -175,11 +192,14 @@
                 <div><span>Total income</span><strong id="month-income-total">₹0</strong></div>
                 <div><span>Total expenses</span><strong id="month-expense-total">₹0</strong></div>
               </div>
-              <div class="history-tools personal-history-tools">
-                <label class="field">Month<input id="ca-month" type="month" aria-label="Choose transaction month" /></label>
-                <label class="field">Search<input id="ca-search" type="search" placeholder="Search transactions" /></label>
-                <button id="ca-export" class="button button-outline" type="button">Export CSV</button>
-              </div>
+              <details class="section-disclosure history-disclosure">
+                <summary>Filter, search, or export</summary>
+                <div class="history-tools personal-history-tools">
+                  <label class="field">Month<input id="ca-month" type="month" aria-label="Choose transaction month" /></label>
+                  <label class="field">Search<input id="ca-search" type="search" placeholder="Search transactions" /></label>
+                  <button id="ca-export" class="button button-outline" type="button">Export CSV</button>
+                </div>
+              </details>
               <div id="ca-transactions" class="transaction-list"></div>
               <p id="ca-empty" class="empty-note">Your spending will show up here once you add a transaction.</p>
             </section>
@@ -199,7 +219,7 @@
         </div>
       </section>
 
-      <section class="tab-panel" id="panel-grow" role="tabpanel" aria-labelledby="tab-grow" hidden>
+      <section class="tab-panel" id="panel-grow" role="tabpanel" aria-labelledby="nav-goals" hidden>
         <div class="panel-heading"><div><p class="eyebrow">SAVINGS & WEALTH BUILDER</p><h2>Grow steadily</h2></div><span class="privacy-chip">Small steps, big plans</span></div>
         <section class="card allocator-card">
           <div class="card-heading"><div><h3>Monthly budget split</h3><p>A flexible plan for your monthly take-home.</p></div><span class="heading-symbol green-symbol">◒</span></div>
@@ -241,19 +261,31 @@
     </main>
 
     <nav class="bottom-nav" aria-label="Main navigation">
-      <button class="nav-item is-active" type="button" data-tab="split" aria-current="page"><span aria-hidden="true">⇄</span><small>Split</small></button>
-      <button class="nav-item" type="button" data-tab="ca"><span aria-hidden="true">◷</span><small>My CA</small></button>
-      <button class="nav-item" type="button" data-tab="grow"><span aria-hidden="true">↗</span><small>Grow</small></button>
+      <button class="nav-item is-active" id="nav-home" type="button" data-tab="home" aria-current="page" aria-controls="panel-home"><span aria-hidden="true">⌂</span><small>Home</small></button>
+      <button class="nav-item" id="nav-groups" type="button" data-tab="split" aria-controls="panel-split"><span aria-hidden="true">⇄</span><small>Groups</small></button>
+      <button class="nav-item" id="nav-spending" type="button" data-tab="spending" aria-controls="panel-spending"><span aria-hidden="true">◷</span><small>Spending</small></button>
+      <button class="nav-item" id="nav-goals" type="button" data-tab="grow" aria-controls="panel-grow"><span aria-hidden="true">↗</span><small>Goals</small></button>
     </nav>
+    <button id="floating-add" class="floating-add" type="button" aria-label="Add an expense"><span aria-hidden="true">＋</span></button>
 
     <dialog id="settings-dialog" class="app-dialog">
       <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close settings">×</button></form>
-      <p class="eyebrow">YOUR DATA, YOURS</p><h2>Backup & restore</h2><p class="dialog-copy">Your records are saved locally in this browser. Keep a backup somewhere safe.</p>
+      <p class="eyebrow">YOUR DATA, YOURS</p><h2>Settings</h2>
+      <label class="field settings-theme-field">Appearance
+        <select id="theme-mode" aria-label="Appearance">
+          <option value="system">Follow system</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
+      <button id="install-app" class="button button-outline full-width" type="button">Install or add to home screen</button>
+      <p class="dialog-copy">Your records are saved locally in this browser. Keep a backup somewhere safe.</p>
       <button id="backup-download" class="button button-primary full-width" type="button">↓ Export Backup (.json)</button>
       <label class="button button-outline full-width restore-button" for="backup-file">↑ Import Backup (.json)</label>
       <button id="unreadable-backup-download" class="button button-outline full-width restore-button" type="button" hidden>Download unreadable-data recovery copy</button>
       <input id="backup-file" class="sr-only" type="file" accept=".json,application/json" />
       <p class="dialog-note">Importing replaces all current data on this device.</p>
+      <div class="settings-reset"><button id="reset-open" class="button button-danger full-width" type="button">Reset data</button></div>
     </dialog>
 
     <dialog id="group-dialog" class="app-dialog">
@@ -271,6 +303,57 @@
       <p class="eyebrow">CLEAR SAVED DATA</p><h2>Reset Hisab Barabar</h2><p class="dialog-copy">Choose what to clear. You’ll be asked to confirm before anything is removed.</p>
       <button id="reset-trip" class="button button-outline full-width reset-choice" type="button">Reset this trip <small>Clear its people, expenses, and settlements</small></button>
       <button id="reset-all" class="button button-danger full-width reset-choice" type="button">Reset all app data <small>Clear all trips, personal records, and settings</small></button>
+    </dialog>
+
+    <dialog id="confirm-dialog" class="app-dialog confirm-dialog" aria-labelledby="confirm-title">
+      <p class="eyebrow">PLEASE CONFIRM</p><h2 id="confirm-title">Are you sure?</h2>
+      <p id="confirm-copy" class="dialog-copy"></p>
+      <div class="payment-form-actions">
+        <button id="confirm-cancel" class="button button-outline" type="button">Cancel</button>
+        <button id="confirm-accept" class="button button-danger" type="button">Continue</button>
+      </div>
+    </dialog>
+
+    <dialog id="onboarding-dialog" class="app-dialog onboarding-dialog" aria-labelledby="onboarding-title">
+      <p class="eyebrow">A QUICK START</p><h2 id="onboarding-title">Set up your first group</h2>
+      <p class="dialog-copy">Three quick steps. You can skip setup and start with personal spending.</p>
+      <div class="onboarding-step" data-onboarding-step="1">
+        <label class="field">1. Trip or group name<input id="onboarding-trip" type="text" maxlength="50" placeholder="Weekend away" required /></label>
+        <button class="button button-primary full-width onboarding-next" type="button">Continue</button>
+      </div>
+      <div class="onboarding-step" data-onboarding-step="2" hidden>
+        <label class="field">2. Your name<input id="onboarding-you" type="text" maxlength="40" placeholder="Your name" required /></label>
+        <div class="onboarding-actions"><button class="button button-outline onboarding-back" type="button">Back</button><button class="button button-primary onboarding-next" type="button">Continue</button></div>
+      </div>
+      <div class="onboarding-step" data-onboarding-step="3" hidden>
+        <label class="field">3. Friends <span class="subtle-copy">Optional — add names separated by commas or new lines.</span><textarea id="onboarding-friends" rows="3" placeholder="Asha, Ravi"></textarea></label>
+        <div class="onboarding-actions"><button class="button button-outline onboarding-back" type="button">Back</button><button id="onboarding-finish" class="button button-primary" type="button">Finish</button></div>
+      </div>
+      <button id="onboarding-skip" class="text-button onboarding-skip" type="button">Skip setup</button>
+    </dialog>
+
+    <dialog id="quick-add-dialog" class="app-dialog quick-add-dialog" aria-labelledby="quick-add-title">
+      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close quick add">×</button></form>
+      <p class="eyebrow">QUICK ADD</p><h2 id="quick-add-title">Add an expense</h2>
+      <form id="quick-add-form" class="quick-add-form">
+        <label class="field">Description<input id="quick-add-description" type="text" maxlength="80" placeholder="Coffee, groceries…" required /></label>
+        <label class="field"><span class="field-label">Amount (<span id="quick-add-currency-label">INR</span>)</span><input id="quick-add-amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required /></label>
+        <button class="button button-primary full-width" type="submit">Save expense</button>
+        <details class="section-disclosure quick-more-options">
+          <summary>More options</summary>
+          <label class="field">Save as
+            <select id="quick-add-kind"><option value="shared">Trip expense</option><option value="personal">Personal spending</option></select>
+          </label>
+          <label class="field">Date<input id="quick-add-date" type="date" required /></label>
+          <div id="quick-shared-options">
+            <label class="field">Paid by<select id="quick-add-payer"></select></label>
+            <p class="subtle-copy">Split equally among everyone in the selected group.</p>
+          </div>
+          <div id="quick-personal-options" hidden>
+            <label class="field">Category<select id="quick-add-category"></select></label>
+          </div>
+        </details>
+      </form>
     </dialog>
 
     <dialog id="install-help-dialog" class="app-dialog">
@@ -324,7 +407,7 @@
       <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close payment form">×</button></form>
       <p class="eyebrow">SETTLEMENT PAYMENT</p><h2>Record a payment</h2><p id="payment-context" class="dialog-copy"></p>
       <form id="payment-form" class="payment-form">
-        <label class="field">Amount paid (<span id="payment-currency-label">INR</span>)<input id="payment-amount" type="number" min="0.01" step="0.01" inputmode="decimal" required /></label>
+        <label class="field"><span class="field-label">Amount paid (<span id="payment-currency-label">INR</span>)</span><input id="payment-amount" type="number" min="0.01" step="0.01" inputmode="decimal" required /></label>
         <div class="payment-form-actions"><button id="payment-cancel" class="button button-outline" type="button">Cancel</button><button class="button button-primary" type="submit">Save payment</button></div>
       </form>
     </dialog>

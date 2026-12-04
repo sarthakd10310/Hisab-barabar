@@ -41,8 +41,9 @@ export function formatPaiseInput(paise, fixedFraction = false) {
 export function initialState() {
   const groupId = createId();
   return {
-    version: 7,
-    activeTab: "split",
+    version: 8,
+    activeTab: "home",
+    onboardingComplete: false,
     activeGroupId: groupId,
     groups: [{ id: groupId, name: "General Hangout", currency: "INR", people: [], expenses: [], payments: [] }],
     ca: { monthlyBudget: 0, transactions: [], customCategories: [], quickAddPresets: [], voiceLanguage: "en-IN" },
@@ -238,10 +239,12 @@ export function sanitizeState(raw) {
   if (new Set(goals.map(({ id }) => id)).size !== goals.length) throw new Error("Savings goal IDs must be unique.");
 
   const activeGroupId = groups.some((group) => group.id === raw.activeGroupId) ? raw.activeGroupId : groups[0].id;
-  const activeTab = ["split", "ca", "grow"].includes(raw.activeTab) ? raw.activeTab : "split";
+  const activeTab = raw.activeTab === "ca" ? "spending"
+    : ["home", "split", "spending", "grow"].includes(raw.activeTab) ? raw.activeTab : "home";
   return {
-    version: 7,
+    version: 8,
     activeTab,
+    onboardingComplete: typeof raw.onboardingComplete === "boolean" ? raw.onboardingComplete : true,
     activeGroupId,
     groups,
     ca: { monthlyBudget, transactions, customCategories, quickAddPresets, voiceLanguage },
@@ -287,7 +290,7 @@ function migrateLegacy(raw) {
   });
   const groupId = createId();
   return sanitizeState({
-    version: 7,
+    version: 8,
     activeGroupId: groupId,
     groups: [{ id: groupId, name: "General Hangout", people, expenses, payments: [] }],
   });
@@ -359,9 +362,14 @@ export function formatRupees(paise, maximumFractionDigits = 2) {
 
 export function formatMoney(minorUnits, currency = "INR", maximumFractionDigits = 2) {
   if (!SUPPORTED_CURRENCIES.includes(currency)) throw new Error("Unsupported currency.");
-  if (!Number.isSafeInteger(minorUnits)) throw new Error("Money amounts must be safe integer minor units.");
+  if (typeof minorUnits !== "bigint" && !Number.isSafeInteger(minorUnits)) {
+    throw new Error("Money amounts must be integer minor units.");
+  }
   const digits = Math.max(0, Math.min(2, Math.floor(maximumFractionDigits)));
-  const absolute = BigInt(Math.abs(minorUnits));
+  const negative = typeof minorUnits === "bigint" ? minorUnits < 0n : minorUnits < 0;
+  const absolute = typeof minorUnits === "bigint"
+    ? (negative ? -minorUnits : minorUnits)
+    : BigInt(Math.abs(minorUnits));
   const scale = 10n ** BigInt(digits);
   const roundedMinorUnits = digits === 0
     ? (absolute + 50n) / 100n
@@ -370,7 +378,7 @@ export function formatMoney(minorUnits, currency = "INR", maximumFractionDigits 
       : absolute;
   const whole = roundedMinorUnits / scale;
   const fraction = (roundedMinorUnits % scale).toString().padStart(digits, "0").replace(/0+$/, "");
-  const sign = minorUnits < 0 ? "-" : "";
+  const sign = negative ? "-" : "";
   const formattedWhole = new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", { maximumFractionDigits: 0 }).format(whole);
   return `${sign}${CURRENCY_SYMBOLS[currency]}${formattedWhole}${fraction ? `.${fraction}` : ""}`;
 }

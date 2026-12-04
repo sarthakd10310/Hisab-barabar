@@ -94,7 +94,7 @@ export function getPersonalBalance(group) {
   };
 }
 
-export function initSplit(state, { save, notify }) {
+export function initSplit(state, { save, notify, confirm }) {
   let group = state.groups.find(({ id }) => id === state.activeGroupId) || state.groups[0];
   const groupSelect = $("#group-select");
   const peopleChoices = $("#split-people");
@@ -196,6 +196,10 @@ export function initSplit(state, { save, notify }) {
     const selectablePeople = editingExpense ? group.people : activePeople;
     paidBy.disabled = selectablePeople.length === 0;
     if (selectablePeople.some(({ id }) => id === oldPaidBy)) paidBy.value = oldPaidBy;
+    else {
+      const currentPerson = selectablePeople.find(({ isMe }) => isMe);
+      if (currentPerson) paidBy.value = currentPerson.id;
+    }
     $("#split-submit").disabled = activePeople.length === 0 && !editingExpense;
 
     const previouslySelected = new Set(selectedPeopleOverride || selectedPeople());
@@ -503,21 +507,22 @@ export function initSplit(state, { save, notify }) {
       notify("Keep at least one trip. Reset this trip if you want to clear it.", true);
       return;
     }
-    if (!window.confirm(`Delete "${group.name}" and all its people and expenses? This cannot be undone.`)) return;
-    const deletedName = group.name;
-    const previousGroups = state.groups;
-    const previousGroupId = state.activeGroupId;
-    state.groups = state.groups.filter(({ id }) => id !== group.id);
-    state.activeGroupId = state.groups[0].id;
-    group = state.groups[0];
-    if (!commit(`${deletedName} was deleted.`)) {
-      state.groups = previousGroups;
-      state.activeGroupId = previousGroupId;
-      group = state.groups.find(({ id }) => id === previousGroupId);
+    confirm(`Delete "${group.name}" and all its people and expenses? This cannot be undone.`, () => {
+      const deletedName = group.name;
+      const previousGroups = state.groups;
+      const previousGroupId = state.activeGroupId;
+      state.groups = state.groups.filter(({ id }) => id !== group.id);
+      state.activeGroupId = state.groups[0].id;
+      group = state.groups[0];
+      if (!commit(`${deletedName} was deleted.`)) {
+        state.groups = previousGroups;
+        state.activeGroupId = previousGroupId;
+        group = state.groups.find(({ id }) => id === previousGroupId);
+        render();
+        return;
+      }
       render();
-      return;
-    }
-    render();
+    });
   });
 
   $("#person-form").addEventListener("submit", (event) => {
