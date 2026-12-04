@@ -138,6 +138,7 @@ input:focus, select:focus, textarea:focus { border-color: var(--green); box-shad
 .amber-symbol { background: color-mix(in srgb, var(--amber) 14%, var(--surface)); color: var(--amber); }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 12px; }
 .field { display: grid; min-width: 0; gap: 7px; color: var(--muted); font-size: 11px; font-weight: 600; }
+.field-label { white-space: nowrap; }
 .field-wide { grid-column: 1 / -1; }
 .field legend { margin-bottom: 8px; color: var(--muted); font-size: 11px; font-weight: 600; }
 fieldset.field { margin: 0; padding: 0; border: 0; }
@@ -198,9 +199,9 @@ fieldset.field { margin: 0; padding: 0; border: 0; }
 .transaction-copy { display: grid; min-width: 0; gap: 5px; }
 .transaction-copy strong { overflow: hidden; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .transaction-copy small { color: var(--muted); font-size: 10px; line-height: 1.35; }
-.transaction-trailing { flex: 0 0 auto; flex-direction: column; align-items: flex-end; gap: 5px; }
+.transaction-trailing { flex: 0 0 auto; flex-direction: row; align-items: center; gap: 8px; }
 .transaction-trailing > strong { font: 700 11px "Manrope", sans-serif; white-space: nowrap; }
-.transaction-trailing .delete-button { min-height: 32px; padding: 0 4px; }
+.transaction-trailing .delete-button { min-height: 36px; padding: 0 4px; white-space: nowrap; }
 .transaction-trailing .income-amount { color: var(--green); }
 .delete-button { padding: 0; border: 0; background: transparent; color: var(--faint); font-size: 10px; }
 .delete-button:hover { color: var(--red); text-decoration: underline; }

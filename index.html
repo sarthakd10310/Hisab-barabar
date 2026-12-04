@@ -78,7 +78,7 @@
               <div class="card-heading"><div><h3>Add an expense</h3><p>Record the bill and choose how to share it.</p></div><span class="heading-symbol green-symbol">＋</span></div>
               <form id="split-expense-form" class="form-grid">
                 <label class="field field-wide">What was it for?<input id="split-description" type="text" maxlength="80" placeholder="Dinner, cab, groceries…" required /></label>
-                <label class="field">Amount (<span id="split-currency-label">INR</span>)<input id="split-amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required /></label>
+                <label class="field"><span class="field-label">Amount (<span id="split-currency-label">INR</span>)</span><input id="split-amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required /></label>
                 <label class="field">Paid by<select id="split-paid-by" required></select></label>
                 <label class="field">Date<input id="split-date" type="date" required /></label>
                 <fieldset class="field field-wide choice-field"><legend>Split mode</legend><div class="segmented-control"><label><input type="radio" name="split-mode" value="equal" checked /><span>Equal</span></label><label><input type="radio" name="split-mode" value="exact" /><span>Exact amounts</span></label><label><input type="radio" name="split-mode" value="percentage" /><span>Percentages</span></label><label><input type="radio" name="split-mode" value="shares" /><span>Shares</span></label></div></fieldset>
@@ -154,7 +154,7 @@
               <p id="voice-preview" class="voice-preview" aria-live="polite" hidden></p>
               <form id="ca-form" class="form-grid compact-form">
                 <label class="field field-wide">Description<input id="ca-description" type="text" maxlength="100" placeholder="e.g. Chai with friends" required /></label>
-                <label class="field">Amount<input id="ca-amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="₹ 0.00" required /></label>
+                <label class="field"><span class="field-label">Amount (INR)</span><input id="ca-amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="₹ 0.00" required /></label>
                 <label class="field">Category<select id="ca-category"><option>Food</option><option>Transport</option><option>Shopping</option><option>Housing</option><option>Bills</option><option>Health</option><option>Entertainment</option><option>Income</option><option>Other</option></select></label>
                 <label class="field field-wide">Type<select id="ca-type"><option value="expense">Expense</option><option value="income">Income</option></select></label>
                 <label class="field field-wide">Date<input id="ca-date" type="date" required /></label>
@@ -203,7 +203,7 @@
         <div class="panel-heading"><div><p class="eyebrow">SAVINGS & WEALTH BUILDER</p><h2>Grow steadily</h2></div><span class="privacy-chip">Small steps, big plans</span></div>
         <section class="card allocator-card">
           <div class="card-heading"><div><h3>Monthly budget split</h3><p>A flexible plan for your monthly take-home.</p></div><span class="heading-symbol green-symbol">◒</span></div>
-          <div class="allocator-input"><label class="field">Monthly take-home income<input id="allocator-income" type="number" min="0" step="100" inputmode="decimal" placeholder="₹ 80,000" /></label><p class="subtle-copy">Choose your percentages below. The defaults are 50 / 30 / 20.</p></div>
+          <div class="allocator-input"><label class="field"><span class="field-label">Monthly take-home income (INR)</span><input id="allocator-income" type="number" min="0" step="100" inputmode="decimal" placeholder="₹ 80,000" /></label><p class="subtle-copy">Choose your percentages below. The defaults are 50 / 30 / 20.</p></div>
           <form id="allocation-form" class="allocation-form">
             <label class="field">Needs (%)<input class="allocation-percent" id="allocation-needs" type="number" min="0" max="100" step="1" required /></label>
             <label class="field">Wants (%)<input class="allocation-percent" id="allocation-wants" type="number" min="0" max="100" step="1" required /></label>
@@ -217,7 +217,7 @@
           <section class="card">
             <div class="card-heading"><div><h3>Step-up SIP calculator</h3><p>See how consistent investing can build over time.</p></div><span class="heading-symbol purple-symbol">↗</span></div>
             <form id="sip-form" class="form-grid compact-form">
-              <label class="field">Monthly SIP (₹)<input id="sip-monthly" type="number" min="0" step="100" value="5000" inputmode="decimal" /></label>
+              <label class="field"><span class="field-label">Monthly SIP (INR)</span><input id="sip-monthly" type="number" min="0" step="100" value="5000" inputmode="decimal" /></label>
               <label class="field">Annual step-up (%)<input id="sip-stepup" type="number" min="0" max="100" step="0.5" value="10" inputmode="decimal" /></label>
               <label class="field">Expected return (%)<input id="sip-return" type="number" min="0" max="100" step="0.5" value="12" inputmode="decimal" /></label>
               <label class="field">Years<input id="sip-years" type="number" min="1" max="50" step="1" value="15" inputmode="numeric" /></label>
@@ -288,7 +288,7 @@
       <p id="sms-result" class="sms-result" role="status"></p>
       <div id="sms-review" class="sms-review" hidden>
         <label class="field">Description<input id="sms-description" type="text" maxlength="100" /></label>
-        <label class="field">Amount (₹)<input id="sms-amount" type="number" min="0.01" step="0.01" inputmode="decimal" /></label>
+        <label class="field"><span class="field-label">Amount (INR)</span><input id="sms-amount" type="number" min="0.01" step="0.01" inputmode="decimal" /></label>
         <label class="field">Type<select id="sms-type"><option value="expense">Expense</option><option value="income">Income</option></select></label>
         <label class="field">Category<select id="sms-category"><option>Food</option><option>Transport</option><option>Shopping</option><option>Housing</option><option>Bills</option><option>Health</option><option>Entertainment</option><option>Income</option><option>Other</option></select></label>
       </div>
@@ -313,7 +313,7 @@
       <p class="eyebrow">YOUR DAILY SHORTCUTS</p><h2>Add a quick preset</h2>
       <form id="preset-form" class="dialog-form">
         <label class="field">Button label<input id="preset-description" type="text" maxlength="60" placeholder="☕ Chai" required /></label>
-        <label class="field">Amount (₹)<input id="preset-amount" type="number" min="0.01" step="0.01" inputmode="decimal" required /></label>
+        <label class="field"><span class="field-label">Amount (INR)</span><input id="preset-amount" type="number" min="0.01" step="0.01" inputmode="decimal" required /></label>
         <label class="field">Type<select id="preset-type"><option value="expense">Expense</option><option value="income">Income</option></select></label>
         <label class="field">Category<select id="preset-category"></select></label>
         <button class="button button-primary full-width" type="submit">Save Preset</button>
@@ -333,7 +333,7 @@
       <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close goal transaction">×</button></form>
       <p class="eyebrow">GOAL TRANSACTION</p><h2 id="goal-money-title">Add to goal</h2><p id="goal-money-context" class="dialog-copy"></p>
       <form id="goal-money-form" class="dialog-form">
-        <label class="field">Amount (₹)<input id="goal-money-amount" type="number" min="0.01" step="0.01" inputmode="decimal" required /></label>
+        <label class="field"><span class="field-label">Amount (INR)</span><input id="goal-money-amount" type="number" min="0.01" step="0.01" inputmode="decimal" required /></label>
         <button id="goal-money-submit" class="button button-primary full-width" type="submit">Add savings</button>
       </form>
     </dialog>
