@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseSmsTransaction } from "../ca.js";
+import { parseSmsTransaction, parseVoiceTransaction } from "../ca.js";
 import { adjustSIPAmount, calculateSIP } from "../grow.js";
 import { distribute, getTransfers } from "../split.js";
 import {
@@ -13,6 +13,7 @@ import {
   sanitizeState,
   saveState,
   STORAGE_KEY,
+  createBackup,
 } from "../storage.js";
 
 test("splits a paise remainder without changing the total", () => {
@@ -46,6 +47,29 @@ test("parses bank SMS amounts and directions without mistaking balances or failu
   assert.equal(parseSmsTransaction("Rs 12.345 debited"), null);
 });
 
+test("parses spoken expense and income amounts with English, Hindi, and Marathi keywords", () => {
+  assert.deepEqual(parseVoiceTransaction("khana 250"), {
+    description: "khana 250",
+    amount: 25000,
+    category: "Food",
+    type: "expense",
+  });
+  assert.equal(parseVoiceTransaction("jevan 50")?.category, "Food");
+  assert.equal(parseVoiceTransaction("kapde 250")?.category, "Shopping");
+  assert.equal(parseVoiceTransaction("dawai 1500")?.category, "Health");
+  assert.equal(parseVoiceTransaction("auto 250")?.category, "Transport");
+  assert.equal(parseVoiceTransaction("recharge 50")?.category, "Bills");
+  assert.equal(parseVoiceTransaction("chai 20.50")?.amount, 2050);
+  assert.equal(parseVoiceTransaction("chai 20.505"), null);
+  assert.equal(parseVoiceTransaction("chai 1,23"), null);
+  assert.equal(parseVoiceTransaction("pagar 1500")?.type, "income");
+  assert.equal(parseVoiceTransaction("मिळाले १५००")?.amount, 150000);
+  assert.equal(parseVoiceTransaction("freelance 45000", [
+    { name: "Freelance", type: "income" },
+  ])?.category, "Freelance");
+  assert.equal(parseVoiceTransaction("chai without an amount"), null);
+});
+
 test("SIP projections stay in paise and inflation adjusts every plotted value", () => {
   const result = calculateSIP({ monthly: 10000, stepUp: 10, annualReturn: 0, years: 2 });
   assert.equal(result.invested, 252000);
@@ -55,7 +79,7 @@ test("SIP projections stay in paise and inflation adjusts every plotted value", 
   assert.equal(adjustSIPAmount(result.points[1].invested, 1, true), Math.round(120000 / 1.06));
 });
 
-test("migrates version 2 SIP rupees into version 3 paise", () => {
+test("migrates version 2 SIP rupees into version 4 state without changing paise", () => {
   const current = initialState();
   const old = {
     ...current,
@@ -64,9 +88,43 @@ test("migrates version 2 SIP rupees into version 3 paise", () => {
     grow: { ...current.grow, sip: { ...current.grow.sip, monthly: 5000 } },
   };
   const migrated = sanitizeState(old);
-  assert.equal(migrated.version, 3);
+  assert.equal(migrated.version, 4);
   assert.equal(migrated.grow.sip.monthly, 500000);
   assert.deepEqual(migrated.groups[0].payments, []);
+});
+
+test("custom categories and quick-add presets survive backup normalization", () => {
+  const state = initialState();
+  state.ca.customCategories = [{ id: "gym", name: "Gym", type: "expense", emoji: "🏋️" }];
+  state.ca.quickAddPresets = [{ id: "chai", description: "☕ Chai", amount: 2000, category: "Food", type: "expense" }];
+  state.ca.transactions = [{
+    id: "gym-transaction",
+    description: "Gym membership",
+    amount: 50000,
+    category: "Gym",
+    type: "expense",
+    date: new Date().toISOString(),
+  }];
+  state.ca.voiceLanguage = "mr-IN";
+
+  const backup = JSON.parse(createBackup(state));
+  const restored = sanitizeState(backup.data);
+  assert.deepEqual(restored.ca.customCategories, state.ca.customCategories);
+  assert.deepEqual(restored.ca.quickAddPresets, state.ca.quickAddPresets);
+  assert.equal(restored.ca.transactions[0].category, "Gym");
+  assert.equal(restored.ca.voiceLanguage, "mr-IN");
+});
+
+test("older version 3 backups load with empty custom settings", () => {
+  const old = initialState();
+  old.version = 3;
+  delete old.ca.customCategories;
+  delete old.ca.quickAddPresets;
+  delete old.ca.voiceLanguage;
+  const restored = sanitizeState(old);
+  assert.deepEqual(restored.ca.customCategories, []);
+  assert.deepEqual(restored.ca.quickAddPresets, []);
+  assert.equal(restored.ca.voiceLanguage, "en-IN");
 });
 
 test("accepts legacy backups and preserves all legacy expenses", () => {

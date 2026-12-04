@@ -42,16 +42,6 @@
         </div>
       </header>
 
-      <div class="trip-toolbar">
-        <div class="trip-label"><span class="trip-label-icon" aria-hidden="true">⌖</span><div><strong>Trips & groups</strong><small>Keep each group's spending separate</small></div></div>
-        <div class="group-switcher">
-          <label class="sr-only" for="group-select">Choose a trip or group</label>
-          <select id="group-select" aria-label="Choose a trip or group"></select>
-          <button id="add-group" class="button button-secondary" type="button">＋ New Trip</button>
-          <button id="delete-group" class="icon-button delete-group" type="button" aria-label="Delete current trip" title="Delete current trip">×</button>
-        </div>
-      </div>
-
       <section class="welcome">
         <div>
           <p class="eyebrow">YOUR MONEY, IN BALANCE</p>
@@ -68,6 +58,15 @@
       </nav>
 
       <section class="tab-panel is-active" id="panel-split" role="tabpanel" aria-labelledby="tab-split">
+        <div class="trip-toolbar">
+          <div class="trip-label"><span class="trip-label-icon" aria-hidden="true">⌖</span><div><strong>Trips & groups</strong><small>Keep each group's spending separate</small></div></div>
+          <div class="group-switcher">
+            <label class="sr-only" for="group-select">Choose a trip or group</label>
+            <select id="group-select" aria-label="Choose a trip or group"></select>
+            <button id="add-group" class="button button-secondary" type="button">＋ New Trip</button>
+            <button id="delete-group" class="icon-button delete-group" type="button" aria-label="Delete current trip" title="Delete current trip">×</button>
+          </div>
+        </div>
         <div class="panel-heading">
           <div><p class="eyebrow">TRIPS & HANGOUTS</p><h2>Split together</h2></div>
         </div>
@@ -129,7 +128,19 @@
           <div class="stack">
             <section class="card">
               <div class="card-heading"><div><h3>Add a transaction</h3><p>Say it naturally or enter it yourself.</p></div><span class="heading-symbol green-symbol">◷</span></div>
-              <div class="voice-row"><button id="voice-button" class="button button-secondary voice-button" type="button"><span aria-hidden="true">🎙</span> Speak an expense</button><span id="voice-status" class="subtle-copy" role="status">English + Hinglish · en-IN</span></div>
+              <div class="voice-row">
+                <button id="voice-button" class="button button-secondary voice-button" type="button"><span aria-hidden="true">🎙</span> Speak a transaction</button>
+                <label class="voice-language-field">Voice language
+                  <select id="voice-language" aria-label="Voice language">
+                    <option value="en-IN">English (India)</option>
+                    <option value="hi-IN">Hindi</option>
+                    <option value="mr-IN">Marathi</option>
+                    <option value="en-IN-auto">Hinglish / Auto</option>
+                  </select>
+                </label>
+              </div>
+              <span id="voice-status" class="voice-status" role="status" aria-live="polite">Ready for voice input.</span>
+              <p id="voice-preview" class="voice-preview" aria-live="polite" hidden></p>
               <form id="ca-form" class="form-grid compact-form">
                 <label class="field field-wide">Description<input id="ca-description" type="text" maxlength="100" placeholder="e.g. Chai with friends" required /></label>
                 <label class="field">Amount<input id="ca-amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="₹ 0.00" required /></label>
@@ -138,19 +149,36 @@
                 <button class="button button-primary field-wide" type="submit">Save transaction</button>
               </form>
               <div class="quick-add"><span class="quick-label">QUICK ADD</span><div class="quick-chips"><button type="button" data-quick="Chai" data-amount="20" data-category="Food">Chai <b>₹20</b></button><button type="button" data-quick="Auto" data-amount="50" data-category="Transport">Auto <b>₹50</b></button><button type="button" data-quick="Lunch" data-amount="150" data-category="Food">Lunch <b>₹150</b></button></div></div>
+              <section class="personal-quick-add">
+                <div class="personal-quick-heading"><h4>My Quick-Add Chips</h4><button id="quick-add-open" class="text-button" type="button">＋ Add Preset</button></div>
+                <div id="custom-quick-add" class="custom-quick-add"></div>
+                <p id="custom-quick-empty" class="empty-note">Add your own 1-tap daily shortcuts.</p>
+              </section>
+              <div class="ca-tools"><button id="categories-open" class="button button-outline" type="button">Manage Categories</button></div>
               <button id="sms-open" class="text-button" type="button">↳ Paste UPI / bank SMS</button>
             </section>
             <section class="card">
               <div class="card-heading"><div><h3>This month</h3><p>Your recent personal transactions.</p></div><span id="ca-count" class="count-badge">0</span></div>
+              <div class="month-totals" aria-label="This month's income and expenses">
+                <div><span>Total income</span><strong id="month-income-total">₹0</strong></div>
+                <div><span>Total expenses</span><strong id="month-expense-total">₹0</strong></div>
+              </div>
               <div id="ca-transactions" class="transaction-list"></div>
               <p id="ca-empty" class="empty-note">Your spending will show up here once you add a transaction.</p>
             </section>
           </div>
-          <section class="card chart-card">
-            <div class="card-heading"><div><h3>Spending by category</h3><p>Expenses recorded this month.</p></div><span class="heading-symbol purple-symbol">◔</span></div>
-            <div class="chart-wrap"><canvas id="category-chart" aria-label="Doughnut chart of this month's expenses by category"></canvas><p id="category-chart-empty" class="chart-empty">Add expenses to see your breakdown.</p></div>
-            <div id="category-legend" class="chart-legend"></div>
-          </section>
+          <div class="stack chart-stack">
+            <section class="card chart-card">
+              <div class="card-heading"><div><h3>Expense breakdown</h3><p>Expenses recorded this month.</p></div><span class="heading-symbol purple-symbol">◔</span></div>
+              <div class="chart-wrap"><canvas id="category-chart" aria-label="Doughnut chart of this month's expenses by category"></canvas><p id="category-chart-empty" class="chart-empty">Add expenses to see your breakdown.</p></div>
+              <div id="category-legend" class="chart-legend"></div>
+            </section>
+            <section class="card chart-card">
+              <div class="card-heading"><div><h3>Income breakdown</h3><p>Income recorded this month.</p></div><span class="heading-symbol green-symbol">◔</span></div>
+              <div class="chart-wrap"><canvas id="income-chart" aria-label="Doughnut chart of this month's income by category"></canvas><p id="income-chart-empty" class="chart-empty">Add income to see your breakdown.</p></div>
+              <div id="income-legend" class="chart-legend"></div>
+            </section>
+          </div>
         </div>
       </section>
 
@@ -230,6 +258,31 @@
         <label class="field">Category<select id="sms-category"><option>Food</option><option>Transport</option><option>Shopping</option><option>Housing</option><option>Bills</option><option>Health</option><option>Entertainment</option><option>Income</option><option>Other</option></select></label>
       </div>
       <button id="sms-save" class="button button-primary full-width" type="button" hidden>Use this transaction</button>
+    </dialog>
+
+    <dialog id="categories-dialog" class="app-dialog">
+      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close category manager">×</button></form>
+      <p class="eyebrow">PERSONALIZE YOUR TRACKING</p><h2>Manage Categories</h2>
+      <form id="category-form" class="dialog-form">
+        <label class="field">Category name<input id="category-name" type="text" maxlength="32" placeholder="e.g. Gym" required /></label>
+        <label class="field">Type<select id="category-type"><option value="expense">Expense</option><option value="income">Income</option></select></label>
+        <label class="field">Emoji or icon<input id="category-emoji" type="text" maxlength="8" placeholder="🏷️" /></label>
+        <button class="button button-primary full-width" type="submit">＋ Add Category</button>
+      </form>
+      <div id="custom-category-list" class="custom-category-list"></div>
+      <p id="custom-category-empty" class="empty-note">Your custom categories will appear here.</p>
+    </dialog>
+
+    <dialog id="preset-dialog" class="app-dialog">
+      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close preset form">×</button></form>
+      <p class="eyebrow">YOUR DAILY SHORTCUTS</p><h2>Add a quick preset</h2>
+      <form id="preset-form" class="dialog-form">
+        <label class="field">Button label<input id="preset-description" type="text" maxlength="60" placeholder="☕ Chai" required /></label>
+        <label class="field">Amount (₹)<input id="preset-amount" type="number" min="0.01" step="0.01" inputmode="decimal" required /></label>
+        <label class="field">Type<select id="preset-type"><option value="expense">Expense</option><option value="income">Income</option></select></label>
+        <label class="field">Category<select id="preset-category"></select></label>
+        <button class="button button-primary full-width" type="submit">Save Preset</button>
+      </form>
     </dialog>
 
     <dialog id="payment-dialog" class="app-dialog">

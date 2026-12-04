@@ -1,7 +1,7 @@
 export const STORAGE_KEY = "hisab-barabar-data-v2";
 export const THEME_KEY = "hisab-barabar-theme";
 const LEGACY_KEY = "splitwise-tracker-data";
-const CATEGORIES = new Set(["Food", "Transport", "Shopping", "Housing", "Bills", "Health", "Entertainment", "Income", "Other"]);
+const BUILTIN_CATEGORY_NAMES = new Set(["Food", "Transport", "Shopping", "Housing", "Bills", "Health", "Entertainment", "Income", "Other"]);
 
 export function createId() {
   if (globalThis.crypto && typeof globalThis.crypto.randomUUID === "function") return globalThis.crypto.randomUUID();
@@ -30,11 +30,11 @@ export function formatPaiseInput(paise, fixedFraction = false) {
 export function initialState() {
   const groupId = createId();
   return {
-    version: 3,
+    version: 4,
     activeTab: "split",
     activeGroupId: groupId,
     groups: [{ id: groupId, name: "General Hangout", people: [], expenses: [], payments: [] }],
-    ca: { monthlyBudget: 0, transactions: [] },
+    ca: { monthlyBudget: 0, transactions: [], customCategories: [], quickAddPresets: [], voiceLanguage: "en-IN" },
     grow: {
       monthlyIncome: 0,
       sip: { monthly: 500000, stepUp: 10, annualReturn: 12, years: 15, inflationAdjusted: false },
@@ -122,9 +122,37 @@ export function sanitizeState(raw) {
 
   const base = initialState();
   const caInput = isRecord(raw.ca) ? raw.ca : {};
+  const categoriesInput = caInput.customCategories === undefined ? [] : caInput.customCategories;
+  if (!Array.isArray(categoriesInput) || categoriesInput.length > 100) throw new Error("Custom categories in this backup are invalid.");
+  const customCategories = categoriesInput.map((category) => {
+    if (!isRecord(category) || !validId(category.id) || !validName(category.name, 32)
+      || !["expense", "income"].includes(category.type)
+      || (category.emoji !== undefined && (typeof category.emoji !== "string" || category.emoji.length > 16))) {
+      throw new Error("A custom category in this backup is invalid.");
+    }
+    return { id: category.id, name: category.name.trim(), type: category.type, emoji: category.emoji?.trim() || "🏷️" };
+  });
+  if (new Set(customCategories.map(({ id }) => id)).size !== customCategories.length) throw new Error("Custom category IDs must be unique.");
+  const customNames = customCategories.map(({ name }) => name.toLocaleLowerCase());
+  if (new Set(customNames).size !== customNames.length
+    || customNames.some((name) => [...BUILTIN_CATEGORY_NAMES].some((builtIn) => builtIn.toLocaleLowerCase() === name))) {
+    throw new Error("Custom category names must be unique and cannot replace built-in categories.");
+  }
+  const presetsInput = caInput.quickAddPresets === undefined ? [] : caInput.quickAddPresets;
+  if (!Array.isArray(presetsInput) || presetsInput.length > 100) throw new Error("Quick-add presets in this backup are invalid.");
+  const quickAddPresets = presetsInput.map((preset) => {
+    if (!isRecord(preset) || !validId(preset.id) || !validName(preset.description, 60)
+      || !validPaise(preset.amount, { allowZero: false }) || !validName(preset.category, 40)
+      || !["expense", "income"].includes(preset.type)) {
+      throw new Error("A quick-add preset in this backup is invalid.");
+    }
+    return { id: preset.id, description: preset.description.trim(), amount: preset.amount, category: preset.category.trim(), type: preset.type };
+  });
+  if (new Set(quickAddPresets.map(({ id }) => id)).size !== quickAddPresets.length) throw new Error("Quick-add preset IDs must be unique.");
+  const voiceLanguage = ["en-IN", "hi-IN", "mr-IN", "en-IN-auto"].includes(caInput.voiceLanguage) ? caInput.voiceLanguage : "en-IN";
   const transactionsInput = Array.isArray(caInput.transactions) ? caInput.transactions : [];
   const transactions = transactionsInput.map((transaction) => {
-    if (!isRecord(transaction) || !validId(transaction.id) || !validName(transaction.description, 100) || !validPaise(transaction.amount, { allowZero: false }) || !["income", "expense"].includes(transaction.type) || !validName(transaction.category, 30)) {
+    if (!isRecord(transaction) || !validId(transaction.id) || !validName(transaction.description, 100) || !validPaise(transaction.amount, { allowZero: false }) || !["income", "expense"].includes(transaction.type) || !validName(transaction.category, 40)) {
       throw new Error("A personal transaction in this backup is invalid.");
     }
     if (transaction.date !== undefined && (typeof transaction.date !== "string" || Number.isNaN(Date.parse(transaction.date)))) throw new Error("A transaction date in this backup is invalid.");
@@ -132,7 +160,7 @@ export function sanitizeState(raw) {
       id: transaction.id,
       description: transaction.description.trim(),
       amount: transaction.amount,
-      category: CATEGORIES.has(transaction.category) ? transaction.category : "Other",
+      category: transaction.category.trim(),
       type: transaction.type,
       date: transaction.date || new Date().toISOString(),
     };
@@ -173,11 +201,11 @@ export function sanitizeState(raw) {
   const activeGroupId = groups.some((group) => group.id === raw.activeGroupId) ? raw.activeGroupId : groups[0].id;
   const activeTab = ["split", "ca", "grow"].includes(raw.activeTab) ? raw.activeTab : "split";
   return {
-    version: 3,
+    version: 4,
     activeTab,
     activeGroupId,
     groups,
-    ca: { monthlyBudget, transactions },
+    ca: { monthlyBudget, transactions, customCategories, quickAddPresets, voiceLanguage },
     grow: { monthlyIncome, sip, goals },
   };
 }
@@ -220,7 +248,7 @@ function migrateLegacy(raw) {
   });
   const groupId = createId();
   return sanitizeState({
-    version: 3,
+    version: 4,
     activeGroupId: groupId,
     groups: [{ id: groupId, name: "General Hangout", people, expenses, payments: [] }],
   });
@@ -268,7 +296,7 @@ export function saveState(state) {
 export function createBackup(state) {
   return JSON.stringify({
     app: "Hisab Barabar",
-    version: 3,
+    version: 4,
     exportedAt: new Date().toISOString(),
     data: sanitizeState(state),
   }, null, 2);

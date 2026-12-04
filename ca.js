@@ -2,16 +2,20 @@ import { createId, formatPaiseInput, formatRupees, parseRupeesToPaise } from "./
 
 const $ = (selector) => document.querySelector(selector);
 const CATEGORY_RULES = [
-  ["Food", /\b(chai|tea|nashta|breakfast|lunch|dinner|food|khana|snack|coffee|restaurant)\b/i],
-  ["Transport", /\b(auto|rickshaw|cab|taxi|petrol|fuel|metro|bus|train|ola|uber)\b/i],
-  ["Shopping", /\b(kirana|grocery|groceries|shopping|market|vegetables?)\b/i],
+  ["Food", /(?:\b(chai|tea|nashta|breakfast|lunch|dinner|food|khana|snack|coffee|restaurant|jevan)\b|चाय|चहा|नाश्ता|नाश्ते|खाना|खाने|भोजन|जेवण)/i],
+  ["Transport", /(?:\b(travel|auto|rickshaw|cab|taxi|petrol|fuel|metro|bus|train|ola|uber)\b|प्रवास|ऑटो|रिक्शा|रिक्षा|पेट्रोल|बस)/i],
+  ["Shopping", /(?:\b(kirana|grocery|groceries|shopping|market|vegetables?|kapde|clothes)\b|खरेदी|कपड़े|कपडे)/i],
   ["Housing", /\b(rent|maintenance)\b/i],
-  ["Bills", /\b(recharge|electricity|water bill|internet|mobile bill|bill)\b/i],
-  ["Health", /\b(medicine|medical|doctor|hospital|health|pharmacy)\b/i],
+  ["Bills", /(?:\b(recharge|electricity|water bill|internet|mobile bill|bill|light)\b|रिचार्ज|बिल|बिजली|लाईट|लाइट)/i],
+  ["Health", /(?:\b(medicine|medical|doctor|hospital|health|pharmacy|dawai|dawa)\b|दवाई|दवा|औषध|औषधं)/i],
   ["Entertainment", /\b(movie|cinema|game|concert|entertainment)\b/i],
 ];
-const INCOME_WORDS = /\b(salary|income|received|credited|credit|earned|refund|cashback|got paid|payment received)\b/i;
+const INCOME_WORDS = /(?:\b(salary|income|received|credited|credit|earned|refund|cashback|got paid|payment received|pocket money|pagar|pagaar|milale|mila|bonus|freelance)\b|वेतन|पगार|मिळाले|मिळाली|मिला|मिले|बोनस)/i;
 const CATEGORY_COLORS = ["#77c994", "#79a9e8", "#e7b46b", "#bb95e8", "#6cc8c2", "#e28e92", "#93a5b1", "#caab80", "#99bb8a"];
+const BUILTIN_CATEGORIES = {
+  expense: ["Food", "Transport", "Shopping", "Housing", "Bills", "Health", "Entertainment", "Other"],
+  income: ["Income", "Other"],
+};
 
 function make(tag, className, text) {
   const element = document.createElement(tag);
@@ -24,11 +28,41 @@ function getCategory(text) {
   return CATEGORY_RULES.find(([, pattern]) => pattern.test(text))?.[0] || "Other";
 }
 
-function findAmount(text) {
-  const currencyAmount = text.match(/(?:\u20B9|INR\b|Rs\.?\s*)\s*([\d,]+(?:\.\d{1,2})?)/i);
-  const amountMatch = currencyAmount || text.match(/(?:\b(?:debited|credited|paid|spent|received|of|for)\b\s*(?:by|with|amount)?\s*)([\d,]+(?:\.\d{1,2})?)/i) || text.match(/\b([\d,]+(?:\.\d{1,2})?)\b/);
+export function parseVoiceTransaction(text, customCategories = []) {
+  if (typeof text !== "string") return null;
+  const normalizedText = text
+    .replace(/[०-९]/g, (digit) => String("०१२३४५६७८९".indexOf(digit)))
+    .replace(/\bRs\.(?=\s*\d)/gi, "Rs");
+  const amountMatch = normalizedText.match(/(?<![\d,.])(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?(?![\d,]|\.\d)/);
   if (!amountMatch) return null;
-  return parseRupeesToPaise(amountMatch[1].replace(/,/g, ""));
+  const amount = parseRupeesToPaise(amountMatch[0].replace(/,/g, ""));
+  if (!Number.isSafeInteger(amount) || amount <= 0) return null;
+  const type = INCOME_WORDS.test(text) ? "income" : "expense";
+  const customCategory = customCategories.find((category) => category.type === type
+    && text.toLocaleLowerCase().includes(category.name.toLocaleLowerCase()));
+  const category = customCategory?.name || (type === "income" ? "Income" : getCategory(text));
+  const description = text.trim().slice(0, 100);
+  return description ? { description, amount, category, type } : null;
+}
+
+function renderCategoryOptions(select, type, customCategories, selectedValue) {
+  const choices = [
+    ...BUILTIN_CATEGORIES[type].map((name) => ({ name, label: name })),
+    ...customCategories.filter((category) => category.type === type)
+      .map((category) => ({ name: category.name, label: `${category.emoji} ${category.name}` })),
+  ];
+  select.replaceChildren(...choices.map(({ name, label }) => {
+    const option = make("option", "", label);
+    option.value = name;
+    return option;
+  }));
+  const fallback = type === "income" ? "Income" : "Food";
+  select.value = choices.some(({ name }) => name === selectedValue) ? selectedValue : fallback;
+}
+
+function displayCategory(category, customCategories) {
+  const custom = customCategories.find((item) => item.name === category);
+  return custom ? `${custom.emoji} ${category}` : category;
 }
 
 function amountToPaise(value) {
@@ -79,8 +113,9 @@ function monthTransactions(transactions) {
 }
 
 export function initCA(state, { save, notify }) {
-  let categoryChart = null;
-  const chartColors = CATEGORY_COLORS;
+  const charts = { expense: null, income: null };
+  const voiceButton = $("#voice-button");
+  const voiceStatus = $("#voice-status");
 
   function commit(message) {
     const saved = save();
@@ -90,7 +125,8 @@ export function initCA(state, { save, notify }) {
 
   function addTransaction({ description, amount, category, type }) {
     const cleanDescription = typeof description === "string" ? description.trim() : "";
-    if (!cleanDescription || !Number.isSafeInteger(amount) || amount <= 0) {
+    if (!cleanDescription || !Number.isSafeInteger(amount) || amount <= 0
+      || !["expense", "income"].includes(type) || typeof category !== "string" || !category.trim()) {
       notify("Enter a description and a valid amount greater than ₹0.", true);
       return false;
     }
@@ -105,6 +141,58 @@ export function initCA(state, { save, notify }) {
     const saved = commit(`${type === "income" ? "Income" : "Expense"} saved.`);
     render();
     return saved;
+  }
+
+  function renderCategoryControls() {
+    renderCategoryOptions($("#ca-category"), $("#ca-type").value, state.ca.customCategories, $("#ca-category").value);
+    renderCategoryOptions($("#sms-category"), $("#sms-type").value, state.ca.customCategories, $("#sms-category").value);
+    renderCategoryOptions($("#preset-category"), $("#preset-type").value, state.ca.customCategories, $("#preset-category").value);
+    $("#voice-language").value = state.ca.voiceLanguage;
+  }
+
+  function renderCustomCategories() {
+    const list = $("#custom-category-list");
+    list.replaceChildren();
+    $("#custom-category-empty").hidden = state.ca.customCategories.length > 0;
+    state.ca.customCategories.forEach((category) => {
+      const row = make("div", "custom-category-row");
+      row.append(make("span", "custom-category-label", `${category.emoji} ${category.name}`));
+      row.append(make("small", "", category.type === "income" ? "Income" : "Expense"));
+      const remove = make("button", "delete-button", "Delete");
+      remove.type = "button";
+      remove.setAttribute("aria-label", `Delete category ${category.name}`);
+      remove.addEventListener("click", () => {
+        state.ca.customCategories = state.ca.customCategories.filter(({ id }) => id !== category.id);
+        commit("Custom category deleted. Existing transactions were kept.");
+        render();
+      });
+      row.append(remove);
+      list.append(row);
+    });
+  }
+
+  function renderQuickAddPresets() {
+    const list = $("#custom-quick-add");
+    list.replaceChildren();
+    $("#custom-quick-empty").hidden = state.ca.quickAddPresets.length > 0;
+    state.ca.quickAddPresets.forEach((preset) => {
+      const row = make("div", "custom-quick-item");
+      const add = make("button", "custom-quick-chip");
+      add.type = "button";
+      add.setAttribute("aria-label", `Add ${preset.description}, ${formatRupees(preset.amount)}`);
+      add.append(make("span", "", preset.description), make("strong", "", formatRupees(preset.amount)));
+      add.addEventListener("click", () => addTransaction(preset));
+      const remove = make("button", "delete-button preset-delete", "×");
+      remove.type = "button";
+      remove.setAttribute("aria-label", `Delete preset ${preset.description}`);
+      remove.addEventListener("click", () => {
+        state.ca.quickAddPresets = state.ca.quickAddPresets.filter(({ id }) => id !== preset.id);
+        commit("Quick-add preset deleted.");
+        renderQuickAddPresets();
+      });
+      row.append(add, remove);
+      list.append(row);
+    });
   }
 
   function renderBudget() {
@@ -125,35 +213,40 @@ export function initCA(state, { save, notify }) {
     }
   }
 
-  function renderChart(transactions) {
-    const expenses = transactions.filter(({ type }) => type === "expense");
-    const totals = new Map();
-    expenses.forEach(({ category, amount }) => totals.set(category, (totals.get(category) || 0) + amount));
-    const entries = [...totals.entries()].sort((a, b) => b[1] - a[1]);
-    $("#category-chart-empty").hidden = entries.length > 0;
-    $("#category-chart").hidden = entries.length === 0;
-    $("#category-legend").replaceChildren(...entries.map(([category, amount], index) => {
+  function renderChart(transactions, type) {
+    const entriesByCategory = new Map();
+    transactions.filter((transaction) => transaction.type === type).forEach(({ category, amount }) => {
+      entriesByCategory.set(category, (entriesByCategory.get(category) || 0) + amount);
+    });
+    const entries = [...entriesByCategory.entries()].sort((a, b) => b[1] - a[1]);
+    const chartName = type === "income" ? "income" : "category";
+    const canvas = $(`#${chartName}-chart`);
+    const empty = $(`#${chartName}-chart-empty`);
+    const legend = $(`#${chartName}-legend`);
+    empty.hidden = entries.length > 0;
+    canvas.hidden = entries.length === 0;
+    legend.replaceChildren(...entries.map(([category, amount], index) => {
       const row = make("div", "legend-row");
       const label = make("span", "legend-label");
       const dot = make("span", "legend-dot");
-      dot.style.backgroundColor = chartColors[index % chartColors.length];
-      label.append(dot, make("span", "", category));
+      dot.style.backgroundColor = CATEGORY_COLORS[index % CATEGORY_COLORS.length];
+      label.append(dot, make("span", "", displayCategory(category, state.ca.customCategories)));
       row.append(label, make("strong", "", formatRupees(amount)));
       return row;
     }));
     if (!window.Chart || !entries.length) {
-      categoryChart?.destroy();
-      categoryChart = null;
+      charts[type]?.destroy();
+      charts[type] = null;
       return;
     }
-    categoryChart?.destroy();
-    categoryChart = new window.Chart($("#category-chart"), {
+    charts[type]?.destroy();
+    charts[type] = new window.Chart(canvas, {
       type: "doughnut",
       data: {
-        labels: entries.map(([category]) => category),
+        labels: entries.map(([category]) => displayCategory(category, state.ca.customCategories)),
         datasets: [{
           data: entries.map(([, amount]) => amount),
-          backgroundColor: entries.map((_, index) => chartColors[index % chartColors.length]),
+          backgroundColor: entries.map((_, index) => CATEGORY_COLORS[index % CATEGORY_COLORS.length]),
           borderWidth: 0,
           hoverOffset: 5,
         }],
@@ -170,6 +263,13 @@ export function initCA(state, { save, notify }) {
     });
   }
 
+  function renderMonthTotals(transactions) {
+    const total = (type) => transactions.filter((transaction) => transaction.type === type)
+      .reduce((sum, transaction) => sum + transaction.amount, 0);
+    $("#month-income-total").textContent = formatRupees(total("income"));
+    $("#month-expense-total").textContent = formatRupees(total("expense"));
+  }
+
   function renderTransactions() {
     const allThisMonth = monthTransactions(state.ca.transactions);
     const list = $("#ca-transactions");
@@ -181,7 +281,7 @@ export function initCA(state, { save, notify }) {
       const copy = make("div", "transaction-copy");
       copy.append(make("strong", "", transaction.description));
       const date = new Date(transaction.date);
-      copy.append(make("small", "", `${transaction.category} · ${date.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`));
+      copy.append(make("small", "", `${displayCategory(transaction.category, state.ca.customCategories)} · ${date.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`));
       const trailing = make("div", "transaction-trailing");
       const amount = make("strong", transaction.type === "income" ? "income-amount" : "", `${transaction.type === "income" ? "+" : "−"}${formatRupees(transaction.amount)}`);
       trailing.append(amount);
@@ -200,23 +300,30 @@ export function initCA(state, { save, notify }) {
   }
 
   function render() {
+    renderCategoryControls();
+    renderCustomCategories();
+    renderQuickAddPresets();
     renderBudget();
     const transactions = monthTransactions(state.ca.transactions);
+    renderMonthTotals(transactions);
     renderTransactions();
-    renderChart(transactions);
+    renderChart(transactions, "expense");
+    renderChart(transactions, "income");
   }
 
   $("#ca-form").addEventListener("submit", (event) => {
     event.preventDefault();
     const amount = parseRupeesToPaise($("#ca-amount").value);
     const type = $("#ca-type").value;
-    const category = type === "income" ? "Income" : $("#ca-category").value;
     if (addTransaction({
       description: $("#ca-description").value.trim(),
       amount,
-      category,
+      category: $("#ca-category").value,
       type,
-    })) event.currentTarget.reset();
+    })) {
+      event.currentTarget.reset();
+      renderCategoryControls();
+    }
   });
 
   $("#monthly-budget").addEventListener("change", (event) => {
@@ -242,45 +349,140 @@ export function initCA(state, { save, notify }) {
     });
   });
 
-  const recognitionConstructor = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const voiceButton = $("#voice-button");
-  if (!recognitionConstructor) {
-    voiceButton.disabled = true;
-    $("#voice-status").textContent = "Voice input is not supported in this browser.";
-  } else {
-    voiceButton.addEventListener("click", () => {
-      const recognition = new recognitionConstructor();
-      recognition.lang = "en-IN";
-      recognition.interimResults = false;
-      recognition.maxAlternatives = 1;
-      voiceButton.disabled = true;
-      $("#voice-status").textContent = "Listening…";
-      recognition.addEventListener("result", (event) => {
-        const transcript = event.results[0][0].transcript.trim();
-        const amount = findAmount(transcript);
-        $("#ca-description").value = transcript;
-        if (amount) $("#ca-amount").value = formatPaiseInput(amount);
-        const isIncome = INCOME_WORDS.test(transcript);
-        $("#ca-type").value = isIncome ? "income" : "expense";
-        $("#ca-category").value = isIncome ? "Income" : getCategory(transcript);
-        $("#voice-status").textContent = amount
-          ? `Heard: “${transcript}”`
-          : `Heard “${transcript}” — enter the amount to continue.`;
-      });
-      recognition.addEventListener("error", (event) => {
-        $("#voice-status").textContent = event.error === "not-allowed"
-          ? "Microphone permission was denied."
-          : `Voice input failed: ${event.error}.`;
-      });
-      recognition.addEventListener("end", () => { voiceButton.disabled = false; });
-      try {
-        recognition.start();
-      } catch (error) {
-        voiceButton.disabled = false;
-        $("#voice-status").textContent = error instanceof Error ? `Could not start voice input: ${error.message}` : "Could not start voice input.";
-      }
-    });
+  const categoriesDialog = $("#categories-dialog");
+  $("#categories-open").addEventListener("click", () => categoriesDialog.showModal());
+  $("#category-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const name = $("#category-name").value.trim();
+    const type = $("#category-type").value;
+    const emoji = $("#category-emoji").value.trim() || "🏷️";
+    const allNames = [...BUILTIN_CATEGORIES.expense, ...BUILTIN_CATEGORIES.income, ...state.ca.customCategories.map(({ name: value }) => value)];
+    if (!name || allNames.some((value) => value.toLocaleLowerCase() === name.toLocaleLowerCase())) {
+      notify(name ? "That category name is already in use." : "Enter a category name.", true);
+      return;
+    }
+    state.ca.customCategories.push({ id: createId(), name, type, emoji });
+    if (!commit("Custom category added.")) {
+      render();
+      return;
+    }
+    event.currentTarget.reset();
+    render();
+  });
+
+  const presetDialog = $("#preset-dialog");
+  $("#quick-add-open").addEventListener("click", () => presetDialog.showModal());
+  $("#preset-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const description = $("#preset-description").value.trim();
+    const amount = parseRupeesToPaise($("#preset-amount").value);
+    const type = $("#preset-type").value;
+    const category = $("#preset-category").value;
+    if (!description || !Number.isSafeInteger(amount) || amount <= 0 || !category) {
+      notify("Enter a preset label and a valid amount greater than ₹0.", true);
+      return;
+    }
+    state.ca.quickAddPresets.push({ id: createId(), description, amount, category, type });
+    if (!commit("Quick-add preset saved.")) {
+      render();
+      return;
+    }
+    event.currentTarget.reset();
+    renderCategoryControls();
+    renderQuickAddPresets();
+    presetDialog.close();
+  });
+
+  const voiceLanguage = $("#voice-language");
+  voiceLanguage.addEventListener("change", () => {
+    state.ca.voiceLanguage = voiceLanguage.value;
+    commit("Voice language updated.");
+  });
+
+  function setVoiceStatus(text, kind = "") {
+    voiceStatus.textContent = text;
+    voiceStatus.className = `voice-status${kind ? ` is-${kind}` : ""}`;
   }
+
+  const voiceSupported = Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+  if (!voiceSupported) {
+    voiceButton.disabled = true;
+    setVoiceStatus("Voice input is not supported in this browser.", "error");
+  }
+  voiceButton.addEventListener("click", () => {
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Recognition) {
+      voiceButton.disabled = true;
+      setVoiceStatus("Voice input is not supported in this browser.", "error");
+      return;
+    }
+    let recognition;
+    try {
+      recognition = new Recognition();
+    } catch (error) {
+      setVoiceStatus(error instanceof Error ? `Could not start voice input: ${error.message}` : "Could not start voice input.", "error");
+      return;
+    }
+    recognition.lang = voiceLanguage.value === "en-IN-auto" ? "en-IN" : voiceLanguage.value;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+    voiceButton.disabled = true;
+    $("#voice-preview").hidden = false;
+    $("#voice-preview").textContent = "";
+    setVoiceStatus("Listening... Speak now", "listening");
+    let handledFinalResult = false;
+    recognition.addEventListener("result", (event) => {
+      if (handledFinalResult) return;
+      let finalTranscript = "";
+      let interimTranscript = "";
+      for (let index = 0; index < event.results.length; index += 1) {
+        const result = event.results[index];
+        if (result.isFinal) finalTranscript += `${result[0].transcript} `;
+        else interimTranscript += `${result[0].transcript} `;
+      }
+      const preview = `${finalTranscript}${interimTranscript}`.trim();
+      $("#voice-preview").textContent = preview ? `“${preview}”` : "";
+      if (!finalTranscript.trim()) return;
+
+      const transaction = parseVoiceTransaction(finalTranscript, state.ca.customCategories);
+      handledFinalResult = true;
+      if (!transaction) {
+        setVoiceStatus("I heard you, but couldn't find an amount. Nothing was saved.", "error");
+        recognition.stop();
+        return;
+      }
+      $("#ca-description").value = transaction.description;
+      $("#ca-amount").value = formatPaiseInput(transaction.amount);
+      $("#ca-type").value = transaction.type;
+      renderCategoryOptions($("#ca-category"), transaction.type, state.ca.customCategories, transaction.category);
+      if (addTransaction(transaction)) {
+        setVoiceStatus(`Saved ${transaction.type}: ${transaction.description} · ${formatRupees(transaction.amount)}`, "success");
+      } else {
+        setVoiceStatus("The transaction could not be saved. Check the app message and try again.", "error");
+      }
+      recognition.stop();
+    });
+    recognition.addEventListener("error", (event) => {
+      const messages = {
+        "not-allowed": "Microphone permission was denied. Allow microphone access in browser settings.",
+        "service-not-allowed": "Microphone permission was denied. Allow microphone access in browser settings.",
+        "audio-capture": "No microphone was found. Check your device's microphone.",
+        "no-speech": "No speech detected. Tap the microphone to try again.",
+        network: "Speech recognition could not connect. Check your connection and try again.",
+      };
+      setVoiceStatus(messages[event.error] || `Voice input failed: ${event.error}.`, "error");
+    });
+    recognition.addEventListener("end", () => {
+      voiceButton.disabled = false;
+      if (voiceStatus.classList.contains("is-listening")) setVoiceStatus("No speech detected. Tap the microphone to try again.", "error");
+    });
+    try {
+      recognition.start();
+    } catch (error) {
+      voiceButton.disabled = false;
+      setVoiceStatus(error instanceof Error ? `Could not start voice input: ${error.message}` : "Could not start voice input.", "error");
+    }
+  });
 
   const smsDialog = $("#sms-dialog");
   let parsedSms = null;
@@ -304,7 +506,7 @@ export function initCA(state, { save, notify }) {
     $("#sms-description").value = parsedSms.description;
     $("#sms-amount").value = formatPaiseInput(parsedSms.amount, true);
     $("#sms-type").value = parsedSms.type;
-    $("#sms-category").value = parsedSms.category;
+    renderCategoryOptions($("#sms-category"), parsedSms.type, state.ca.customCategories, parsedSms.category);
     $("#sms-review").hidden = false;
     $("#sms-result").textContent = `Review the details before saving · ${parsedSms.type === "income" ? "Income" : "Expense"}`;
     $("#sms-save").hidden = false;
@@ -314,18 +516,18 @@ export function initCA(state, { save, notify }) {
     const description = $("#sms-description").value.trim();
     const amount = parseRupeesToPaise($("#sms-amount").value);
     const type = $("#sms-type").value;
-    const category = type === "income" ? "Income" : $("#sms-category").value;
+    const category = $("#sms-category").value;
     if (addTransaction({ description, amount, type, category })) smsDialog.close();
   });
 
   $("#sms-type").addEventListener("change", (event) => {
-    if (event.currentTarget.value === "income") $("#sms-category").value = "Income";
-    else if ($("#sms-category").value === "Income") $("#sms-category").value = "Other";
+    renderCategoryOptions($("#sms-category"), event.currentTarget.value, state.ca.customCategories, $("#sms-category").value);
   });
-
   $("#ca-type").addEventListener("change", (event) => {
-    if (event.currentTarget.value === "income") $("#ca-category").value = "Income";
-    else if ($("#ca-category").value === "Income") $("#ca-category").value = "Other";
+    renderCategoryOptions($("#ca-category"), event.currentTarget.value, state.ca.customCategories, $("#ca-category").value);
+  });
+  $("#preset-type").addEventListener("change", (event) => {
+    renderCategoryOptions($("#preset-category"), event.currentTarget.value, state.ca.customCategories, $("#preset-category").value);
   });
 
   render();
