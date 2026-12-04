@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0D1210" />
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./style.css" />
+    <title>Privacy | Hisab Barabar</title>
+  </head>
+  <body>
+    <main class="app-shell privacy-page">
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="Hisab Barabar home">
+          <span class="brand-mark" aria-hidden="true">HB</span>
+          <span>Hisab Barabar</span>
+        </a>
+        <a class="button button-secondary" href="./">Back to app</a>
+      </header>
+      <article class="card privacy-card">
+        <p class="eyebrow">YOUR DATA, YOURS</p>
+        <h1>Privacy notice</h1>
+        <p>This app stores trips, people, expenses, payments, budgets, goals, and settings in this browser using the <code>hisab-barabar-data-v2</code> localStorage key. The app does not create an account or send these records to a Hisab Barabar server.</p>
+        <h2>Backups and device access</h2>
+        <p>Backup export creates a file on your device. Import replaces the current local app data after your confirmation. Anyone who can access your unlocked browser profile may also be able to access its saved data. Use Settings to export a backup or reset local data when appropriate.</p>
+        <h2>Offline use</h2>
+        <p>The service worker caches application files so the app can open offline. It does not sync or upload your financial records. Clearing browser site data removes local records; keep a backup if you need one.</p>
+        <h2>Voice and pasted messages</h2>
+        <p>Voice entry uses your browser's speech-recognition feature after you press the microphone button. Browser and operating-system providers may process audio under their own privacy practices; availability and handling vary by device. Pasted bank or UPI messages are parsed in the app and are not sent to a Hisab Barabar server.</p>
+        <h2>External apps</h2>
+        <p>UPI payment links are handed to a payment app you choose. Check the recipient and amount in that app before confirming a payment.</p>
+        <p class="subtle-copy">Hisab Barabar has no cloud sync configured. You control backups and any sharing from your device.</p>
+      </article>
+    </main>
+    <script type="module">
+      import { setLanguage } from "./i18n.js";
+      let language = "en";
+      try {
+        language = localStorage.getItem("hisab-barabar-language") === "hi" ? "hi" : "en";
+      } catch (error) {
+        console.error("Could not read the saved interface language.", error);
+      }
+      setLanguage(language);
+      try {
+        const theme = localStorage.getItem("hisab-barabar-theme");
+        document.documentElement.dataset.theme = theme === "light" || theme === "dark"
+          ? theme
+          : window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      } catch (error) {
+        console.error("Could not read the saved appearance setting.", error);
+      }
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch((error) => {
+            console.error("Offline support could not be enabled from the privacy page.", error);
+          });
+        });
+      }
+    </script>
+  </body>
+</html>

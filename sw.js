@@ -1,4 +1,4 @@
-const CACHE_NAME = "hisab-barabar-shell-v17";
+const CACHE_NAME = "hisab-barabar-shell-v21";
 const APP_SHELL = [
   "./index.html",
   "./style.css",
@@ -7,10 +7,17 @@ const APP_SHELL = [
   "./split.js",
   "./ca.js",
   "./grow.js",
+  "./i18n.js",
   "./icons.js",
   "./icons.svg",
+  "./vendor/chart.umd.js",
+  "./assets/fonts/dm-sans-latin-wght-normal.woff2",
+  "./assets/fonts/manrope-latin-wght-normal.woff2",
+  "./assets/fonts/noto-sans-devanagari-wght-normal.woff2",
   "./manifest.json",
+  "./privacy.html",
   "./icon.svg",
+  "./icon-maskable.svg",
   "./icon-192.png",
   "./icon-512.png",
 ];

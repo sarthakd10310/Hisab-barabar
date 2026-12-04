@@ -4,17 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="description" content="A thoughtful personal finance companion for shared expenses, everyday spending, and saving goals." />
-    <meta name="theme-color" content="#101712" />
+    <meta name="theme-color" content="#0D1210" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Hisab Barabar" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="manifest" href="./manifest.json" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="preload" href="./assets/fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="./assets/fonts/manrope-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <title>Hisab Barabar — Your money, in balance</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
@@ -257,7 +256,7 @@
 
       <p id="app-message" class="app-message" role="status" aria-live="polite"></p>
       <button id="undo-action" class="undo-action" type="button" hidden>Undo</button>
-      <footer class="footer">Your finances stay on this device <span aria-hidden="true">·</span> Hisab Barabar</footer>
+      <footer class="footer">Your finances stay on this device <span aria-hidden="true">·</span> Hisab Barabar <span aria-hidden="true">·</span> <a href="./privacy.html">Privacy</a></footer>
     </main>
 
     <nav class="bottom-nav" aria-label="Main navigation">
@@ -276,6 +275,12 @@
           <option value="system">Follow system</option>
           <option value="light">Light</option>
           <option value="dark">Dark</option>
+        </select>
+      </label>
+      <label class="field settings-language-field">Interface language
+        <select id="language-mode" aria-label="Interface language">
+          <option value="en">English</option>
+          <option value="hi">हिन्दी</option>
         </select>
       </label>
       <button id="install-app" class="button button-outline full-width" type="button">Install or add to home screen</button>
@@ -421,7 +426,7 @@
       </form>
     </dialog>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <script src="./vendor/chart.umd.js"></script>
     <script type="module" src="./app.js"></script>
   </body>
 </html>

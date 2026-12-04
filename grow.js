@@ -1,5 +1,6 @@
 import { createId, formatPaiseInput, formatRupees, parseRupeesToPaise } from "./storage.js";
 import { createIcon } from "./icons.js";
+import { getLanguage, translateText } from "./i18n.js";
 
 const $ = (selector) => document.querySelector(selector);
 const ALLOCATIONS = [
@@ -158,6 +159,7 @@ export function initGrow(state, { save, notify }) {
   }
 
   function renderSip() {
+    const locale = getLanguage() === "hi" ? "hi-IN" : "en-IN";
     const settings = readSipSettings();
     if (!validSip(settings)) {
       $("#sip-total").textContent = "—";
@@ -169,17 +171,19 @@ export function initGrow(state, { save, notify }) {
     const result = calculateSIP(settings);
     $("#sip-total").textContent = formatRupees(adjustSIPAmount(result.corpus, settings.years, settings.inflationAdjusted), 0);
     $("#sip-invested").textContent = settings.inflationAdjusted
-      ? `Today's value · ${formatRupees(adjustSIPAmount(result.invested, settings.years, true), 0)} invested`
-      : `${formatRupees(result.invested, 0)} invested`;
+      ? getLanguage() === "hi"
+        ? `आज का मूल्य · ${formatRupees(adjustSIPAmount(result.invested, settings.years, true), 0)} निवेश`
+        : `Today's value · ${formatRupees(adjustSIPAmount(result.invested, settings.years, true), 0)} invested`
+      : `${formatRupees(result.invested, 0)} ${getLanguage() === "hi" ? "निवेश" : "invested"}`;
     if (!window.Chart) return;
     sipChart?.destroy();
     sipChart = new window.Chart($("#sip-chart"), {
       type: "line",
       data: {
-        labels: result.points.map(({ year }) => year === 0 ? "Start" : `Year ${year}`),
+        labels: result.points.map(({ year }) => year === 0 ? translateText("Start") : `${translateText("Year")} ${year}`),
         datasets: [
           {
-            label: "Estimated value",
+            label: translateText("Estimated value"),
             data: result.points.map(({ corpus, year }) => adjustSIPAmount(corpus, year, settings.inflationAdjusted)),
             borderColor: "#77c994",
             backgroundColor: "rgba(119, 201, 148, .12)",
@@ -188,7 +192,7 @@ export function initGrow(state, { save, notify }) {
             pointRadius: 0,
           },
           {
-            label: "Invested",
+            label: translateText("Invested"),
             data: result.points.map(({ invested, year }) => adjustSIPAmount(invested, year, settings.inflationAdjusted)),
             borderColor: "#7891b4",
             borderDash: [5, 5],
@@ -202,6 +206,7 @@ export function initGrow(state, { save, notify }) {
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        locale,
         interaction: { intersect: false, mode: "index" },
         plugins: {
           legend: { display: true, position: "bottom", labels: { usePointStyle: true, boxWidth: 7, color: getComputedStyle(document.documentElement).getPropertyValue("--muted").trim() } },
@@ -209,7 +214,7 @@ export function initGrow(state, { save, notify }) {
         },
         scales: {
           x: { grid: { display: false }, ticks: { color: getComputedStyle(document.documentElement).getPropertyValue("--muted").trim(), maxTicksLimit: 8 } },
-          y: { grid: { color: "rgba(140, 160, 145, .12)" }, ticks: { color: getComputedStyle(document.documentElement).getPropertyValue("--muted").trim(), callback: (value) => `₹${new Intl.NumberFormat("en-IN", { notation: "compact", maximumFractionDigits: 1 }).format(value / 100)}` } },
+          y: { grid: { color: "rgba(140, 160, 145, .12)" }, ticks: { color: getComputedStyle(document.documentElement).getPropertyValue("--muted").trim(), callback: (value) => `₹${new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(value / 100)}` } },
         },
       },
     });
@@ -222,7 +227,9 @@ export function initGrow(state, { save, notify }) {
       const top = make("div", "goal-topline");
       const details = make("div", "goal-details");
       details.append(make("strong", "", goal.name));
-      details.append(make("small", "", `${formatRupees(goal.saved)} of ${formatRupees(goal.target)} saved`));
+      details.append(make("small", "", getLanguage() === "hi"
+        ? `${formatRupees(goal.target)} में से ${formatRupees(goal.saved)} बचत`
+        : `${formatRupees(goal.saved)} of ${formatRupees(goal.target)} saved`));
       const actions = make("div", "goal-actions");
       const add = make("button", "goal-add", "+ Add");
       add.type = "button";

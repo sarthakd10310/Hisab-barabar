@@ -17,6 +17,7 @@ import {
 import { getPersonalBalance, initSplit } from "./split.js";
 import { initCA } from "./ca.js";
 import { initGrow } from "./grow.js";
+import { setLanguage } from "./i18n.js";
 
 const loaded = loadState();
 const state = loaded.state;
@@ -235,6 +236,8 @@ document.querySelector(".brand").addEventListener("click", (event) => {
 });
 
 const themeSelect = document.querySelector("#theme-mode");
+const languageSelect = document.querySelector("#language-mode");
+const themeColor = document.querySelector('meta[name="theme-color"]');
 const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
 let themePreference = "system";
 
@@ -242,6 +245,7 @@ function applyTheme(preference, rerender = true) {
   themePreference = preference;
   const isDark = preference === "dark" || (preference === "system" && systemTheme.matches);
   document.documentElement.dataset.theme = isDark ? "dark" : "light";
+  themeColor.content = isDark ? "#0D1210" : "#F6F8F7";
   themeSelect.value = preference;
   if (rerender) {
     modules.home.render();
@@ -271,6 +275,32 @@ themeSelect.addEventListener("change", () => {
   } catch (error) {
     notify(error instanceof Error ? `Appearance changed, but could not save the setting: ${error.message}` : "Appearance changed, but could not save the setting.", true);
   }
+});
+
+let interfaceLanguage = "en";
+try {
+  interfaceLanguage = localStorage.getItem("hisab-barabar-language") === "hi" ? "hi" : "en";
+} catch (error) {
+  notify(error instanceof Error ? `Could not load your language setting: ${error.message}` : "Could not load your language setting.", true);
+}
+languageSelect.value = interfaceLanguage;
+setLanguage(interfaceLanguage);
+languageSelect.addEventListener("change", () => {
+  const nextLanguage = languageSelect.value === "hi" ? "hi" : "en";
+  try {
+    localStorage.setItem("hisab-barabar-language", nextLanguage);
+  } catch (error) {
+    languageSelect.value = interfaceLanguage;
+    notify(error instanceof Error ? `Language changed, but could not save the setting: ${error.message}` : "Language changed, but could not save the setting.", true);
+    return;
+  }
+  interfaceLanguage = nextLanguage;
+  setLanguage(nextLanguage);
+  modules.home.render();
+  modules.split.render();
+  modules.spending.render();
+  modules.grow.render();
+  notify(nextLanguage === "hi" ? "इंटरफ़ेस हिंदी में है।" : "Interface language changed to English.");
 });
 
 const settingsDialog = document.querySelector("#settings-dialog");

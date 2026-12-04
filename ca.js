@@ -9,6 +9,7 @@ import {
   toDateInputValue,
 } from "./storage.js";
 import { createIcon } from "./icons.js";
+import { getLanguage, translateText } from "./i18n.js";
 
 const $ = (selector) => document.querySelector(selector);
 const CATEGORY_RULES = [
@@ -57,13 +58,14 @@ export function parseVoiceTransaction(text, customCategories = []) {
 
 function renderCategoryOptions(select, type, customCategories, selectedValue) {
   const choices = [
-    ...BUILTIN_CATEGORIES[type].map((name) => ({ name, label: name })),
+    ...BUILTIN_CATEGORIES[type].map((name) => ({ name, label: name, custom: false })),
     ...customCategories.filter((category) => category.type === type)
-      .map((category) => ({ name: category.name, label: `${category.emoji} ${category.name}` })),
+      .map((category) => ({ name: category.name, label: `${category.emoji} ${category.name}`, custom: true })),
   ];
-  select.replaceChildren(...choices.map(({ name, label }) => {
+  select.replaceChildren(...choices.map(({ name, label, custom }) => {
     const option = make("option", "", label);
     option.value = name;
+    if (custom) option.dataset.userContent = "true";
     return option;
   }));
   const fallback = type === "income" ? "Income" : "Food";
@@ -243,8 +245,13 @@ export function initCA(state, { save, notify }) {
       const row = make("div", "legend-row");
       const label = make("span", "legend-label");
       const dot = make("span", "legend-dot");
+      const custom = state.ca.customCategories.some((item) => item.name === category);
+      const categoryLabel = make("span", "", custom
+        ? displayCategory(category, state.ca.customCategories)
+        : translateText(category));
+      if (custom) categoryLabel.dataset.userContent = "true";
       dot.style.backgroundColor = CATEGORY_COLORS[index % CATEGORY_COLORS.length];
-      label.append(dot, make("span", "", displayCategory(category, state.ca.customCategories)));
+      label.append(dot, categoryLabel);
       row.append(label, make("strong", "", formatRupees(amount)));
       return row;
     }));
@@ -257,7 +264,9 @@ export function initCA(state, { save, notify }) {
     charts[type] = new window.Chart(canvas, {
       type: "doughnut",
       data: {
-        labels: entries.map(([category]) => displayCategory(category, state.ca.customCategories)),
+        labels: entries.map(([category]) => state.ca.customCategories.some((item) => item.name === category)
+          ? displayCategory(category, state.ca.customCategories)
+          : translateText(category)),
         datasets: [{
           data: entries.map(([, amount]) => amount),
           backgroundColor: entries.map((_, index) => CATEGORY_COLORS[index % CATEGORY_COLORS.length]),
@@ -268,6 +277,7 @@ export function initCA(state, { save, notify }) {
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        locale: getLanguage() === "hi" ? "hi-IN" : "en-IN",
         cutout: "72%",
         plugins: {
           legend: { display: false },
@@ -281,7 +291,8 @@ export function initCA(state, { save, notify }) {
     const total = (type) => transactions.filter((transaction) => transaction.type === type)
       .reduce((sum, transaction) => sum + transaction.amount, 0);
     const [year, month] = ($("#ca-month").value || currentMonth).split("-").map(Number);
-    $("#ca-month-heading").textContent = new Date(year, month - 1, 1).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+    const locale = getLanguage() === "hi" ? "hi-IN" : "en-IN";
+    $("#ca-month-heading").textContent = new Date(year, month - 1, 1).toLocaleDateString(locale, { month: "long", year: "numeric" });
     $("#month-income-total").textContent = formatRupees(total("income"));
     $("#month-expense-total").textContent = formatRupees(total("expense"));
   }
@@ -303,7 +314,9 @@ export function initCA(state, { save, notify }) {
       const row = make("article", "transaction-row");
       const copy = make("div", "transaction-copy");
       copy.append(make("strong", "", transaction.description));
-      copy.append(make("small", "", `${formatDate(transaction.date)} · ${displayCategory(transaction.category, state.ca.customCategories)}`));
+      const detail = make("small", "", `${formatDate(transaction.date)} · ${displayCategory(transaction.category, state.ca.customCategories)}`);
+      if (state.ca.customCategories.some((item) => item.name === transaction.category)) detail.dataset.userContent = "true";
+      copy.append(detail);
       const trailing = make("div", "transaction-trailing");
       const amount = make("strong", transaction.type === "income" ? "income-amount" : "", `${transaction.type === "income" ? "+" : "−"}${formatRupees(transaction.amount)}`);
       trailing.append(amount);
