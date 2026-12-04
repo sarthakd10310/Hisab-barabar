@@ -6,9 +6,11 @@ import { initGrow } from "./grow.js";
 const loaded = loadState();
 const state = loaded.state;
 const message = document.querySelector("#app-message");
+const undoButton = document.querySelector("#undo-action");
 const modules = {};
 let lastCommittedState = JSON.stringify(state);
 let unreadableDataDownloaded = false;
+let undoHandler = null;
 
 function restoreCommittedState() {
   const previous = JSON.parse(lastCommittedState);
@@ -17,10 +19,23 @@ function restoreCommittedState() {
   Object.values(modules).forEach((module) => module?.render());
 }
 
-function notify(text, isError = false) {
+function notify(text, isError = false, onUndo = null) {
   message.textContent = text;
   message.classList.toggle("error", isError);
+  undoHandler = !isError && typeof onUndo === "function" ? onUndo : null;
+  undoButton.hidden = !undoHandler;
 }
+
+undoButton.addEventListener("click", () => {
+  const action = undoHandler;
+  undoHandler = null;
+  undoButton.hidden = true;
+  try {
+    action?.();
+  } catch (error) {
+    notify(error instanceof Error ? `Could not undo that change: ${error.message}` : "Could not undo that change.", true);
+  }
+});
 
 function persist() {
   if (loaded.error && (loaded.unreadableData === null || !unreadableDataDownloaded)) {

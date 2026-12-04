@@ -1,4 +1,13 @@
-import { createId, formatPaiseInput, formatRupees, parseRupeesToPaise } from "./storage.js";
+import {
+  createId,
+  dateMonth,
+  downloadCsv,
+  formatDate,
+  formatPaiseInput,
+  formatRupees,
+  parseRupeesToPaise,
+  toDateInputValue,
+} from "./storage.js";
 
 const $ = (selector) => document.querySelector(selector);
 const CATEGORY_RULES = [
@@ -104,18 +113,20 @@ export function parseSmsTransaction(text) {
   };
 }
 
-function monthTransactions(transactions) {
-  const now = new Date();
-  return transactions.filter((transaction) => {
-    const date = new Date(transaction.date);
-    return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();
-  });
+function monthTransactions(transactions, month = dateMonth(new Date())) {
+  return transactions.filter((transaction) => dateMonth(transaction.date) === month);
 }
 
 export function initCA(state, { save, notify }) {
   const charts = { expense: null, income: null };
   const voiceButton = $("#voice-button");
   const voiceStatus = $("#voice-status");
+  let editingTransactionId = null;
+  const currentMonth = dateMonth(new Date());
+  $("#ca-month").value = currentMonth;
+  $("#ca-month").max = currentMonth;
+  $("#ca-date").value = toDateInputValue(new Date());
+  $("#ca-date").max = toDateInputValue(new Date());
 
   function commit(message) {
     const saved = save();
@@ -123,7 +134,7 @@ export function initCA(state, { save, notify }) {
     return saved;
   }
 
-  function addTransaction({ description, amount, category, type }) {
+  function addTransaction({ description, amount, category, type, date = new Date().toISOString() }) {
     const cleanDescription = typeof description === "string" ? description.trim() : "";
     if (!cleanDescription || !Number.isSafeInteger(amount) || amount <= 0
       || !["expense", "income"].includes(type) || typeof category !== "string" || !category.trim()) {
@@ -136,9 +147,10 @@ export function initCA(state, { save, notify }) {
       amount,
       category,
       type,
-      date: new Date().toISOString(),
+      date,
     });
     const saved = commit(`${type === "income" ? "Income" : "Expense"} saved.`);
+    if (saved) $("#ca-month").value = dateMonth(date);
     render();
     return saved;
   }
@@ -197,7 +209,7 @@ export function initCA(state, { save, notify }) {
 
   function renderBudget() {
     $("#monthly-budget").value = state.ca.monthlyBudget ? formatPaiseInput(state.ca.monthlyBudget) : "";
-    const transactions = monthTransactions(state.ca.transactions);
+    const transactions = monthTransactions(state.ca.transactions, currentMonth);
     const spent = transactions.filter(({ type }) => type === "expense").reduce((sum, transaction) => sum + transaction.amount, 0);
     const remaining = state.ca.monthlyBudget - spent;
     const now = new Date();
@@ -266,32 +278,59 @@ export function initCA(state, { save, notify }) {
   function renderMonthTotals(transactions) {
     const total = (type) => transactions.filter((transaction) => transaction.type === type)
       .reduce((sum, transaction) => sum + transaction.amount, 0);
+    const [year, month] = ($("#ca-month").value || currentMonth).split("-").map(Number);
+    $("#ca-month-heading").textContent = new Date(year, month - 1, 1).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
     $("#month-income-total").textContent = formatRupees(total("income"));
     $("#month-expense-total").textContent = formatRupees(total("expense"));
   }
 
   function renderTransactions() {
-    const allThisMonth = monthTransactions(state.ca.transactions);
+    const selectedMonth = $("#ca-month").value || currentMonth;
+    const allThisMonth = monthTransactions(state.ca.transactions, selectedMonth);
+    const query = $("#ca-search").value.trim().toLocaleLowerCase();
+    const visible = allThisMonth.filter((transaction) => !query
+      || `${transaction.description} ${transaction.category} ${transaction.type}`.toLocaleLowerCase().includes(query));
     const list = $("#ca-transactions");
     list.replaceChildren();
-    $("#ca-empty").hidden = allThisMonth.length > 0;
-    $("#ca-count").textContent = String(allThisMonth.length);
-    [...allThisMonth].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).forEach((transaction) => {
+    $("#ca-empty").hidden = visible.length > 0;
+    $("#ca-empty").textContent = allThisMonth.length && !visible.length
+      ? "No transactions match your search."
+      : `No transactions for ${selectedMonth}.`;
+    $("#ca-count").textContent = String(visible.length);
+    [...visible].sort((a, b) => Date.parse(b.date) - Date.parse(a.date)).forEach((transaction) => {
       const row = make("article", "transaction-row");
       const copy = make("div", "transaction-copy");
       copy.append(make("strong", "", transaction.description));
-      const date = new Date(transaction.date);
-      copy.append(make("small", "", `${displayCategory(transaction.category, state.ca.customCategories)} · ${date.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}`));
+      copy.append(make("small", "", `${formatDate(transaction.date)} · ${displayCategory(transaction.category, state.ca.customCategories)}`));
       const trailing = make("div", "transaction-trailing");
       const amount = make("strong", transaction.type === "income" ? "income-amount" : "", `${transaction.type === "income" ? "+" : "−"}${formatRupees(transaction.amount)}`);
       trailing.append(amount);
+      const edit = make("button", "delete-button", "Edit");
+      edit.type = "button";
+      edit.setAttribute("aria-label", `Edit ${transaction.description}`);
+      edit.addEventListener("click", () => beginTransactionEdit(transaction));
+      trailing.append(edit);
       const remove = make("button", "delete-button", "Delete");
       remove.type = "button";
       remove.setAttribute("aria-label", `Delete ${transaction.description}`);
       remove.addEventListener("click", () => {
-        state.ca.transactions = state.ca.transactions.filter(({ id }) => id !== transaction.id);
-        commit("Transaction deleted.");
+        const index = state.ca.transactions.findIndex(({ id }) => id === transaction.id);
+        if (index < 0) return;
+        const [deleted] = state.ca.transactions.splice(index, 1);
+        if (!commit()) {
+          render();
+          return;
+        }
         render();
+        notify("Transaction deleted.", false, () => {
+          state.ca.transactions.splice(Math.min(index, state.ca.transactions.length), 0, deleted);
+          if (!commit()) {
+            render();
+            return;
+          }
+          render();
+          notify("Transaction restored.");
+        });
       });
       trailing.append(remove);
       row.append(copy, trailing);
@@ -299,12 +338,25 @@ export function initCA(state, { save, notify }) {
     });
   }
 
+  function beginTransactionEdit(transaction) {
+    editingTransactionId = transaction.id;
+    $("#ca-description").value = transaction.description;
+    $("#ca-amount").value = formatPaiseInput(transaction.amount);
+    $("#ca-type").value = transaction.type;
+    $("#ca-date").value = toDateInputValue(transaction.date);
+    renderCategoryOptions($("#ca-category"), transaction.type, state.ca.customCategories, transaction.category);
+    $("#ca-submit").textContent = "Save changes";
+    $("#ca-cancel-edit").hidden = false;
+    $("#ca-description").focus();
+    $("#ca-form").scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
   function render() {
     renderCategoryControls();
     renderCustomCategories();
     renderQuickAddPresets();
     renderBudget();
-    const transactions = monthTransactions(state.ca.transactions);
+    const transactions = monthTransactions(state.ca.transactions, $("#ca-month").value || currentMonth);
     renderMonthTotals(transactions);
     renderTransactions();
     renderChart(transactions, "expense");
@@ -315,14 +367,72 @@ export function initCA(state, { save, notify }) {
     event.preventDefault();
     const amount = parseRupeesToPaise($("#ca-amount").value);
     const type = $("#ca-type").value;
-    if (addTransaction({
+    const transaction = {
       description: $("#ca-description").value.trim(),
       amount,
       category: $("#ca-category").value,
       type,
-    })) {
+      date: $("#ca-date").value,
+    };
+    if (!transaction.date) {
+      notify("Choose the transaction date.", true);
+      return;
+    }
+    let saved;
+    if (editingTransactionId) {
+      const index = state.ca.transactions.findIndex(({ id }) => id === editingTransactionId);
+      if (index < 0) {
+        notify("That transaction could not be found.", true);
+        editingTransactionId = null;
+        return;
+      }
+      state.ca.transactions[index] = { ...state.ca.transactions[index], ...transaction };
+      saved = commit("Transaction updated.");
+      if (saved) $("#ca-month").value = dateMonth(transaction.date);
+      render();
+    } else saved = addTransaction(transaction);
+    if (saved) {
       event.currentTarget.reset();
+      editingTransactionId = null;
+      $("#ca-date").value = toDateInputValue(new Date());
+      $("#ca-submit").textContent = "Save transaction";
+      $("#ca-cancel-edit").hidden = true;
       renderCategoryControls();
+      render();
+    }
+  });
+
+  $("#ca-cancel-edit").addEventListener("click", () => {
+    editingTransactionId = null;
+    $("#ca-form").reset();
+    $("#ca-date").value = toDateInputValue(new Date());
+    $("#ca-submit").textContent = "Save transaction";
+    $("#ca-cancel-edit").hidden = true;
+    renderCategoryControls();
+  });
+
+  $("#ca-month").addEventListener("change", render);
+  $("#ca-search").addEventListener("input", renderTransactions);
+  $("#ca-export").addEventListener("click", () => {
+    const month = $("#ca-month").value || currentMonth;
+    const query = $("#ca-search").value.trim().toLocaleLowerCase();
+    const visible = monthTransactions(state.ca.transactions, month)
+      .filter((transaction) => !query || `${transaction.description} ${transaction.category} ${transaction.type}`.toLocaleLowerCase().includes(query))
+      .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+    const rows = [["Date", "Description", "Type", "Category", "Amount", "Currency"]];
+    visible.forEach((transaction) => rows.push([
+      toDateInputValue(transaction.date),
+      transaction.description,
+      transaction.type,
+      transaction.category,
+      formatPaiseInput(transaction.amount),
+      "INR",
+    ]));
+    try {
+      downloadCsv(`hisab-barabar-transactions-${month}.csv`, rows);
+      notify(`${visible.length} transaction${visible.length === 1 ? "" : "s"} exported.`);
+    } catch (error) {
+      notify(error instanceof Error ? `Could not export CSV: ${error.message}` : "Could not export CSV.", true);
     }
   });
 

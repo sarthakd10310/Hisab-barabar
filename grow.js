@@ -2,9 +2,9 @@ import { createId, formatPaiseInput, formatRupees, parseRupeesToPaise } from "./
 
 const $ = (selector) => document.querySelector(selector);
 const ALLOCATIONS = [
-  { label: "Needs", percent: 50, color: "var(--green)" },
-  { label: "Wants", percent: 30, color: "var(--blue)" },
-  { label: "Savings & investing", percent: 20, color: "var(--purple)" },
+  { key: "needs", label: "Needs", color: "var(--green)" },
+  { key: "wants", label: "Wants", color: "var(--blue)" },
+  { key: "savings", label: "Savings & investing", color: "var(--purple)" },
 ];
 
 function make(tag, className, text) {
@@ -33,8 +33,34 @@ export function adjustSIPAmount(amount, year, inflationAdjusted) {
   return inflationAdjusted ? Math.round(amount / Math.pow(1.06, year)) : amount;
 }
 
+export function allocateBudget(income, percentages) {
+  if (!Number.isSafeInteger(income) || income < 0 || !Array.isArray(percentages) || percentages.length !== ALLOCATIONS.length
+    || percentages.some((percent) => !Number.isInteger(percent) || percent < 0 || percent > 100)
+    || percentages.reduce((sum, percent) => sum + percent, 0) !== 100) return null;
+  const parts = percentages.map((percent, index) => {
+    const numerator = BigInt(income) * BigInt(percent);
+    return { index, amount: numerator / 100n, remainder: numerator % 100n };
+  });
+  const remainder = Number(BigInt(income) - parts.reduce((sum, part) => sum + part.amount, 0n));
+  [...parts].sort((a, b) => a.remainder === b.remainder ? a.index - b.index : (a.remainder > b.remainder ? -1 : 1))
+    .slice(0, remainder)
+    .forEach(({ index }) => { parts[index].amount += 1n; });
+  return parts.map(({ amount }) => Number(amount));
+}
+
+export function changeGoalBalance(saved, amount, action) {
+  if (!Number.isSafeInteger(saved) || saved < 0 || !Number.isSafeInteger(amount) || amount <= 0) return null;
+  if (action === "add") {
+    const updated = saved + amount;
+    return Number.isSafeInteger(updated) ? updated : null;
+  }
+  if (action === "withdraw" && amount <= saved) return saved - amount;
+  return null;
+}
+
 export function initGrow(state, { save, notify }) {
   let sipChart = null;
+  let goalMoneyTransaction = null;
   const fields = {
     monthly: $("#sip-monthly"),
     stepUp: $("#sip-stepup"),
@@ -59,15 +85,51 @@ export function initGrow(state, { save, notify }) {
   function renderAllocation() {
     const incomeInput = $("#allocator-income");
     incomeInput.value = state.grow.monthlyIncome ? formatPaiseInput(state.grow.monthlyIncome) : "";
-    const amounts = ALLOCATIONS.map(({ percent }) => Number(BigInt(state.grow.monthlyIncome) * BigInt(percent) / 100n));
-    amounts[amounts.length - 1] += state.grow.monthlyIncome - amounts.reduce((sum, amount) => sum + amount, 0);
+    $("#allocation-error").hidden = true;
+    $("#allocation-error").textContent = "";
+    $("#allocation-save").disabled = false;
+    ALLOCATIONS.forEach(({ key }) => {
+      $(`#allocation-${key}`).value = String(state.grow.budgetSplit[key]);
+    });
+    const percentages = ALLOCATIONS.map(({ key }) => state.grow.budgetSplit[key]);
+    const amounts = allocateBudget(state.grow.monthlyIncome, percentages);
+    if (!amounts) throw new Error("Saved monthly budget percentages must total 100%.");
     $("#allocation-results").replaceChildren(...ALLOCATIONS.map((allocation, index) => {
       const card = make("article", "allocation-card");
       const label = make("div", "allocation-label");
       label.append(make("span", "allocation-dot"));
       label.lastChild.style.backgroundColor = allocation.color;
       label.append(make("strong", "", allocation.label));
-      label.append(make("small", "", `${allocation.percent}%`));
+      label.append(make("small", "", `${percentages[index]}%`));
+      card.append(label, make("strong", "allocation-amount", formatRupees(amounts[index])));
+      return card;
+    }));
+  }
+
+  function readBudgetSplit() {
+    const values = ALLOCATIONS.map(({ key }) => $(`#allocation-${key}`).value.trim());
+    if (values.some((value) => !/^\d{1,3}$/.test(value))) return null;
+    const percentages = values.map(Number);
+    return percentages.every((percent) => percent <= 100) && percentages.reduce((sum, percent) => sum + percent, 0) === 100
+      ? Object.fromEntries(ALLOCATIONS.map(({ key }, index) => [key, percentages[index]]))
+      : null;
+  }
+
+  function previewBudgetSplit() {
+    const draft = readBudgetSplit();
+    const error = $("#allocation-error");
+    error.hidden = draft !== null;
+    error.textContent = draft ? "" : "Use whole percentages that total exactly 100%.";
+    $("#allocation-save").disabled = draft === null;
+    if (!draft) return;
+    const amounts = allocateBudget(state.grow.monthlyIncome, ALLOCATIONS.map(({ key }) => draft[key]));
+    $("#allocation-results").replaceChildren(...ALLOCATIONS.map((allocation, index) => {
+      const card = make("article", "allocation-card");
+      const label = make("div", "allocation-label");
+      label.append(make("span", "allocation-dot"));
+      label.lastChild.style.backgroundColor = allocation.color;
+      label.append(make("strong", "", allocation.label));
+      label.append(make("small", "", `${draft[allocation.key]}%`));
       card.append(label, make("strong", "allocation-amount", formatRupees(amounts[index])));
       return card;
     }));
@@ -164,18 +226,12 @@ export function initGrow(state, { save, notify }) {
       const add = make("button", "goal-add", "+ Add");
       add.type = "button";
       add.setAttribute("aria-label", `Add savings to ${goal.name}`);
-      add.addEventListener("click", () => {
-        const amountRupees = window.prompt(`How much are you adding to ${goal.name}? (₹)`);
-        if (amountRupees === null) return;
-        const paise = parseRupeesToPaise(amountRupees);
-        if (paise === null || paise <= 0) {
-          notify("Enter a valid savings amount greater than ₹0.", true);
-          return;
-        }
-        goal.saved += paise;
-        commit(`Added ${formatRupees(paise)} to ${goal.name}.`);
-        renderGoals();
-      });
+      add.addEventListener("click", () => openGoalMoneyDialog(goal, "add"));
+      const withdraw = make("button", "goal-add goal-withdraw", "Withdraw");
+      withdraw.type = "button";
+      withdraw.disabled = goal.saved === 0;
+      withdraw.setAttribute("aria-label", `Withdraw savings from ${goal.name}`);
+      withdraw.addEventListener("click", () => openGoalMoneyDialog(goal, "withdraw"));
       const remove = make("button", "goal-remove", "×");
       remove.type = "button";
       remove.setAttribute("aria-label", `Remove ${goal.name} savings goal`);
@@ -184,7 +240,7 @@ export function initGrow(state, { save, notify }) {
         commit(`${goal.name} goal removed.`);
         renderGoals();
       });
-      actions.append(add, remove);
+      actions.append(add, withdraw, remove);
       top.append(details, actions);
       const track = make("div", "goal-track");
       track.setAttribute("role", "progressbar");
@@ -200,6 +256,18 @@ export function initGrow(state, { save, notify }) {
       return card;
     }));
     $("#goals-empty").hidden = state.grow.goals.length > 0;
+  }
+
+  function openGoalMoneyDialog(goal, action) {
+    goalMoneyTransaction = { goalId: goal.id, action };
+    const isWithdrawal = action === "withdraw";
+    $("#goal-money-title").textContent = isWithdrawal ? "Withdraw from goal" : "Add to goal";
+    $("#goal-money-context").textContent = `${goal.name} · ${formatRupees(goal.saved)} saved`;
+    $("#goal-money-amount").value = "";
+    $("#goal-money-amount").max = isWithdrawal ? formatPaiseInput(goal.saved) : "";
+    $("#goal-money-submit").textContent = isWithdrawal ? "Withdraw" : "Add savings";
+    $("#goal-money-dialog").showModal();
+    $("#goal-money-amount").focus();
   }
 
   function render() {
@@ -218,6 +286,23 @@ export function initGrow(state, { save, notify }) {
     }
     state.grow.monthlyIncome = amount;
     commit("Monthly income updated.");
+    renderAllocation();
+  });
+
+  document.querySelectorAll(".allocation-percent").forEach((input) => input.addEventListener("input", previewBudgetSplit));
+  $("#allocation-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const budgetSplit = readBudgetSplit();
+    if (!budgetSplit) {
+      previewBudgetSplit();
+      notify("Monthly budget percentages must be whole numbers totaling 100%.", true);
+      return;
+    }
+    state.grow.budgetSplit = budgetSplit;
+    if (!commit("Monthly budget split updated.")) {
+      renderAllocation();
+      return;
+    }
     renderAllocation();
   });
 
@@ -247,6 +332,34 @@ export function initGrow(state, { save, notify }) {
       return;
     }
     event.currentTarget.reset();
+    renderGoals();
+  });
+
+  $("#goal-money-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!goalMoneyTransaction) return;
+    const goal = state.grow.goals.find(({ id }) => id === goalMoneyTransaction.goalId);
+    if (!goal) {
+      notify("That savings goal could not be found.", true);
+      $("#goal-money-dialog").close();
+      return;
+    }
+    const amount = parseRupeesToPaise($("#goal-money-amount").value);
+    const updatedBalance = changeGoalBalance(goal.saved, amount, goalMoneyTransaction.action);
+    if (updatedBalance === null) {
+      notify(goalMoneyTransaction.action === "withdraw"
+        ? "Enter a withdrawal no greater than the amount saved."
+        : "Enter a valid amount that keeps the saved total within the supported limit.", true);
+      return;
+    }
+    goal.saved = updatedBalance;
+    const action = goalMoneyTransaction.action;
+    if (!commit(action === "withdraw" ? `Withdrew ${formatRupees(amount)} from ${goal.name}.` : `Added ${formatRupees(amount)} to ${goal.name}.`)) {
+      renderGoals();
+      return;
+    }
+    goalMoneyTransaction = null;
+    $("#goal-money-dialog").close();
     renderGoals();
   });
 

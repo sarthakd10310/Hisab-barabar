@@ -79,18 +79,21 @@ test("SIP projections stay in paise and inflation adjusts every plotted value", 
   assert.equal(adjustSIPAmount(result.points[1].invested, 1, true), Math.round(120000 / 1.06));
 });
 
-test("migrates version 2 SIP rupees into version 4 state without changing paise", () => {
+test("migrates version 2 SIP rupees and old trips into version 7 state without changing paise", () => {
   const current = initialState();
+  const oldGroup = { ...current.groups[0], payments: undefined };
+  delete oldGroup.currency;
   const old = {
     ...current,
     version: 2,
-    groups: [{ ...current.groups[0], payments: undefined }],
+    groups: [oldGroup],
     grow: { ...current.grow, sip: { ...current.grow.sip, monthly: 5000 } },
   };
   const migrated = sanitizeState(old);
-  assert.equal(migrated.version, 4);
+  assert.equal(migrated.version, 7);
   assert.equal(migrated.grow.sip.monthly, 500000);
   assert.deepEqual(migrated.groups[0].payments, []);
+  assert.equal(migrated.groups[0].currency, "INR");
 });
 
 test("custom categories and quick-add presets survive backup normalization", () => {

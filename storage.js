@@ -1,7 +1,18 @@
 export const STORAGE_KEY = "hisab-barabar-data-v2";
 export const THEME_KEY = "hisab-barabar-theme";
+export const SUPPORTED_CURRENCIES = Object.freeze(["INR", "USD", "EUR", "GBP", "AED", "SGD", "AUD", "CAD"]);
 const LEGACY_KEY = "splitwise-tracker-data";
 const BUILTIN_CATEGORY_NAMES = new Set(["Food", "Transport", "Shopping", "Housing", "Bills", "Health", "Entertainment", "Income", "Other"]);
+const CURRENCY_SYMBOLS = {
+  INR: "₹",
+  USD: "US$",
+  EUR: "€",
+  GBP: "£",
+  AED: "AED ",
+  SGD: "S$",
+  AUD: "A$",
+  CAD: "CA$",
+};
 
 export function createId() {
   if (globalThis.crypto && typeof globalThis.crypto.randomUUID === "function") return globalThis.crypto.randomUUID();
@@ -30,19 +41,16 @@ export function formatPaiseInput(paise, fixedFraction = false) {
 export function initialState() {
   const groupId = createId();
   return {
-    version: 4,
+    version: 7,
     activeTab: "split",
     activeGroupId: groupId,
-    groups: [{ id: groupId, name: "General Hangout", people: [], expenses: [], payments: [] }],
+    groups: [{ id: groupId, name: "General Hangout", currency: "INR", people: [], expenses: [], payments: [] }],
     ca: { monthlyBudget: 0, transactions: [], customCategories: [], quickAddPresets: [], voiceLanguage: "en-IN" },
     grow: {
       monthlyIncome: 0,
+      budgetSplit: { needs: 50, wants: 30, savings: 20 },
       sip: { monthly: 500000, stepUp: 10, annualReturn: 12, years: 15, inflationAdjusted: false },
-      goals: [
-        { id: createId(), name: "Emergency Fund", target: 5000000, saved: 0 },
-        { id: createId(), name: "New Phone", target: 8000000, saved: 0 },
-        { id: createId(), name: "Trip", target: 3000000, saved: 0 },
-      ],
+      goals: [],
     },
   };
 }
@@ -63,29 +71,45 @@ function validPaise(value, { allowZero = true } = {}) {
   return Number.isSafeInteger(value) && (allowZero ? value >= 0 : value > 0);
 }
 
+function validCalendarDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(year, month - 1, day, 12);
+  return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+}
+
 function normalizeGroup(group) {
   if (!isRecord(group) || !validId(group.id) || !validName(group.name, 50) || !Array.isArray(group.people) || !Array.isArray(group.expenses)) {
     throw new Error("A group in this backup has an invalid format.");
   }
+  const currency = group.currency === undefined ? "INR" : group.currency;
+  if (!SUPPORTED_CURRENCIES.includes(currency)) throw new Error("A trip in this backup has an unsupported currency.");
   const people = group.people.map((person) => {
-    if (!isRecord(person) || !validId(person.id) || !validName(person.name, 40)) throw new Error("A group member in this backup is invalid.");
+    if (!isRecord(person) || !validId(person.id) || !validName(person.name, 40)
+      || (person.isMe !== undefined && typeof person.isMe !== "boolean")) throw new Error("A group member in this backup is invalid.");
     if (person.upi !== undefined && (typeof person.upi !== "string" || person.upi.length > 100)) throw new Error("A UPI ID in this backup is invalid.");
-    return { id: person.id, name: person.name.trim(), upi: (person.upi || "").trim(), archived: person.archived === true };
+    return { id: person.id, name: person.name.trim(), upi: (person.upi || "").trim(), archived: person.archived === true, isMe: person.isMe === true };
   });
   if (new Set(people.map(({ id }) => id)).size !== people.length) throw new Error("Group member IDs must be unique.");
+  if (people.filter(({ isMe }) => isMe).length > 1) throw new Error("Only one group member can be marked as you.");
   const personIds = new Set(people.map(({ id }) => id));
   const expenses = group.expenses.map((expense) => {
     if (!isRecord(expense) || !validId(expense.id) || !validName(expense.description, 100) || !validPaise(expense.amount, { allowZero: false }) || !personIds.has(expense.paidBy) || !Array.isArray(expense.shares) || !expense.shares.length) {
       throw new Error("A shared expense in this backup is invalid.");
     }
-    if (expense.mode !== "equal" && expense.mode !== "exact") throw new Error("A shared expense has an unknown split mode.");
+    if (!["equal", "exact", "percentage", "shares"].includes(expense.mode)) throw new Error("A shared expense has an unknown split mode.");
+    if (expense.date !== undefined && !validCalendarDate(expense.date)) throw new Error("A shared expense date in this backup is invalid.");
     const shares = expense.shares.map((share) => {
       if (!isRecord(share) || !personIds.has(share.personId) || !validPaise(share.amount)) throw new Error("A split amount in this backup is invalid.");
       return { personId: share.personId, amount: share.amount };
     });
-    if (new Set(shares.map(({ personId }) => personId)).size !== shares.length || shares.reduce((sum, share) => sum + share.amount, 0) !== expense.amount) {
+    const shareTotal = shares.reduce((sum, share) => sum + BigInt(share.amount), 0n);
+    if (new Set(shares.map(({ personId }) => personId)).size !== shares.length || shareTotal !== BigInt(expense.amount)) {
       throw new Error("The participant shares for a shared expense do not match its total.");
     }
+    const createdAt = typeof expense.createdAt === "string" && !Number.isNaN(Date.parse(expense.createdAt))
+      ? expense.createdAt
+      : new Date().toISOString();
     return {
       id: expense.id,
       description: expense.description.trim(),
@@ -93,7 +117,8 @@ function normalizeGroup(group) {
       paidBy: expense.paidBy,
       mode: expense.mode,
       shares,
-      createdAt: typeof expense.createdAt === "string" ? expense.createdAt : new Date().toISOString(),
+      createdAt,
+      date: expense.date || toDateInputValue(createdAt),
     };
   });
   if (new Set(expenses.map(({ id }) => id)).size !== expenses.length) throw new Error("Shared expense IDs must be unique.");
@@ -112,7 +137,7 @@ function normalizeGroup(group) {
   if (new Set(payments.map(({ id }) => id)).size !== payments.length) throw new Error("Payment IDs must be unique.");
   const paymentTotal = payments.reduce((sum, payment) => sum + payment.amount, 0);
   if (!Number.isSafeInteger(expenseTotal + paymentTotal)) throw new Error("The trip's expense and payment totals exceed the safe money limit.");
-  return { id: group.id, name: group.name.trim(), people, expenses, payments };
+  return { id: group.id, name: group.name.trim(), currency, people, expenses, payments };
 }
 
 export function sanitizeState(raw) {
@@ -155,7 +180,10 @@ export function sanitizeState(raw) {
     if (!isRecord(transaction) || !validId(transaction.id) || !validName(transaction.description, 100) || !validPaise(transaction.amount, { allowZero: false }) || !["income", "expense"].includes(transaction.type) || !validName(transaction.category, 40)) {
       throw new Error("A personal transaction in this backup is invalid.");
     }
-    if (transaction.date !== undefined && (typeof transaction.date !== "string" || Number.isNaN(Date.parse(transaction.date)))) throw new Error("A transaction date in this backup is invalid.");
+    if (transaction.date !== undefined && (typeof transaction.date !== "string" || Number.isNaN(Date.parse(transaction.date))
+      || (/^\d{4}-\d{2}-\d{2}$/.test(transaction.date) && !validCalendarDate(transaction.date)))) {
+      throw new Error("A transaction date in this backup is invalid.");
+    }
     return {
       id: transaction.id,
       description: transaction.description.trim(),
@@ -175,6 +203,17 @@ export function sanitizeState(raw) {
   const growInput = isRecord(raw.grow) ? raw.grow : {};
   const monthlyIncome = growInput.monthlyIncome === undefined ? 0 : growInput.monthlyIncome;
   if (!validPaise(monthlyIncome)) throw new Error("The monthly income in this backup is invalid.");
+  const budgetSplitInput = growInput.budgetSplit === undefined ? base.grow.budgetSplit : growInput.budgetSplit;
+  if (!isRecord(budgetSplitInput)) throw new Error("The monthly budget split in this backup is invalid.");
+  const budgetSplit = {
+    needs: budgetSplitInput.needs,
+    wants: budgetSplitInput.wants,
+    savings: budgetSplitInput.savings,
+  };
+  if (!Object.values(budgetSplit).every((percent) => Number.isInteger(percent) && percent >= 0 && percent <= 100)
+    || Object.values(budgetSplit).reduce((sum, percent) => sum + percent, 0) !== 100) {
+    throw new Error("Monthly budget percentages must be whole numbers totaling 100%.");
+  }
   const sipInput = isRecord(growInput.sip) ? growInput.sip : base.grow.sip;
   const oldSip = !Number.isInteger(raw.version) || raw.version < 3;
   const monthlyInput = sipInput.monthly ?? (oldSip ? base.grow.sip.monthly / 100 : base.grow.sip.monthly);
@@ -201,12 +240,12 @@ export function sanitizeState(raw) {
   const activeGroupId = groups.some((group) => group.id === raw.activeGroupId) ? raw.activeGroupId : groups[0].id;
   const activeTab = ["split", "ca", "grow"].includes(raw.activeTab) ? raw.activeTab : "split";
   return {
-    version: 4,
+    version: 7,
     activeTab,
     activeGroupId,
     groups,
     ca: { monthlyBudget, transactions, customCategories, quickAddPresets, voiceLanguage },
-    grow: { monthlyIncome, sip, goals },
+    grow: { monthlyIncome, budgetSplit, sip, goals },
   };
 }
 
@@ -248,7 +287,7 @@ function migrateLegacy(raw) {
   });
   const groupId = createId();
   return sanitizeState({
-    version: 4,
+    version: 7,
     activeGroupId: groupId,
     groups: [{ id: groupId, name: "General Hangout", people, expenses, payments: [] }],
   });
@@ -296,7 +335,7 @@ export function saveState(state) {
 export function createBackup(state) {
   return JSON.stringify({
     app: "Hisab Barabar",
-    version: 4,
+    version: 7,
     exportedAt: new Date().toISOString(),
     data: sanitizeState(state),
   }, null, 2);
@@ -315,18 +354,65 @@ export function parseBackup(text) {
 }
 
 export function formatRupees(paise, maximumFractionDigits = 2) {
-  if (!Number.isSafeInteger(paise)) throw new Error("Money amounts must be safe integer paise.");
+  return formatMoney(paise, "INR", maximumFractionDigits);
+}
+
+export function formatMoney(minorUnits, currency = "INR", maximumFractionDigits = 2) {
+  if (!SUPPORTED_CURRENCIES.includes(currency)) throw new Error("Unsupported currency.");
+  if (!Number.isSafeInteger(minorUnits)) throw new Error("Money amounts must be safe integer minor units.");
   const digits = Math.max(0, Math.min(2, Math.floor(maximumFractionDigits)));
-  const absolute = BigInt(Math.abs(paise));
+  const absolute = BigInt(Math.abs(minorUnits));
   const scale = 10n ** BigInt(digits);
-  const minorUnits = digits === 0
+  const roundedMinorUnits = digits === 0
     ? (absolute + 50n) / 100n
     : digits === 1
       ? (absolute + 5n) / 10n
       : absolute;
-  const whole = minorUnits / scale;
-  const fraction = (minorUnits % scale).toString().padStart(digits, "0").replace(/0+$/, "");
-  const sign = paise < 0 ? "-" : "";
-  const formattedWhole = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(whole);
-  return `${sign}₹${formattedWhole}${fraction ? `.${fraction}` : ""}`;
+  const whole = roundedMinorUnits / scale;
+  const fraction = (roundedMinorUnits % scale).toString().padStart(digits, "0").replace(/0+$/, "");
+  const sign = minorUnits < 0 ? "-" : "";
+  const formattedWhole = new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", { maximumFractionDigits: 0 }).format(whole);
+  return `${sign}${CURRENCY_SYMBOLS[currency]}${formattedWhole}${fraction ? `.${fraction}` : ""}`;
+}
+
+export function toDateInputValue(value) {
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+export function dateMonth(value) {
+  return toDateInputValue(value).slice(0, 7);
+}
+
+export function formatDate(value) {
+  const inputValue = toDateInputValue(value);
+  if (!inputValue) return "Unknown date";
+  const [year, month, day] = inputValue.split("-").map(Number);
+  return new Date(year, month - 1, day, 12).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+}
+
+export function createCsv(rows) {
+  if (!Array.isArray(rows) || rows.some((row) => !Array.isArray(row))) throw new Error("CSV rows must be an array of cells.");
+  return rows.map((row) => row.map((value) => {
+    let text = String(value ?? "");
+    if (/^[\s\u0000-\u001F\uFEFF]*[=+\-@]/u.test(text)) text = `'${text}`;
+    return `"${text.replace(/"/g, '""')}"`;
+  }).join(",")).join("\r\n");
+}
+
+export function downloadCsv(filename, rows) {
+  const blob = new Blob([`\uFEFF${createCsv(rows)}`], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

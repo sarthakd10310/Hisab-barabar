@@ -64,6 +64,7 @@
             <label class="sr-only" for="group-select">Choose a trip or group</label>
             <select id="group-select" aria-label="Choose a trip or group"></select>
             <button id="add-group" class="button button-secondary" type="button">＋ New Trip</button>
+            <button id="edit-group" class="button button-outline" type="button">Trip settings</button>
             <button id="delete-group" class="icon-button delete-group" type="button" aria-label="Delete current trip" title="Delete current trip">×</button>
           </div>
         </div>
@@ -77,12 +78,13 @@
               <div class="card-heading"><div><h3>Add an expense</h3><p>Record the bill and choose how to share it.</p></div><span class="heading-symbol green-symbol">＋</span></div>
               <form id="split-expense-form" class="form-grid">
                 <label class="field field-wide">What was it for?<input id="split-description" type="text" maxlength="80" placeholder="Dinner, cab, groceries…" required /></label>
-                <label class="field">Amount<input id="split-amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="₹ 0.00" required /></label>
+                <label class="field">Amount (<span id="split-currency-label">INR</span>)<input id="split-amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required /></label>
                 <label class="field">Paid by<select id="split-paid-by" required></select></label>
-                <fieldset class="field field-wide choice-field"><legend>Split mode</legend><div class="segmented-control"><label><input type="radio" name="split-mode" value="equal" checked /><span>Equal split</span></label><label><input type="radio" name="split-mode" value="exact" /><span>Exact amounts</span></label></div></fieldset>
+                <label class="field">Date<input id="split-date" type="date" required /></label>
+                <fieldset class="field field-wide choice-field"><legend>Split mode</legend><div class="segmented-control"><label><input type="radio" name="split-mode" value="equal" checked /><span>Equal</span></label><label><input type="radio" name="split-mode" value="exact" /><span>Exact amounts</span></label><label><input type="radio" name="split-mode" value="percentage" /><span>Percentages</span></label><label><input type="radio" name="split-mode" value="shares" /><span>Shares</span></label></div></fieldset>
                 <fieldset class="field field-wide"><legend>Shared between</legend><div id="split-people" class="people-choices"><p class="empty-note">Add people to this group to get started.</p></div></fieldset>
                 <div id="exact-shares" class="field field-wide exact-shares" hidden></div>
-                <button id="split-submit" class="button button-primary field-wide" type="submit">Add expense</button>
+                <div class="expense-form-actions field-wide"><button id="split-submit" class="button button-primary" type="submit">Add expense</button><button id="split-cancel-edit" class="button button-outline" type="button" hidden>Cancel edit</button></div>
               </form>
             </section>
 
@@ -101,6 +103,10 @@
           <div class="stack">
             <section class="card settlement-card">
               <div class="card-heading"><div><h3>Settle up</h3><p>Who pays whom to square things?</p></div><span class="heading-symbol amber-symbol">↗</span></div>
+              <div id="personal-balance" class="personal-balance" aria-label="Your balance in this trip" hidden>
+                <div><span>You owe</span><strong id="you-owe">₹0</strong></div>
+                <div><span>You get</span><strong id="you-get">₹0</strong></div>
+              </div>
               <div id="settlement-list" class="settlement-list"></div>
               <p id="settled-state" class="empty-note settled-note">✓ All settled up — nice.</p>
               <h4 class="history-heading">Payment history</h4>
@@ -110,6 +116,11 @@
             </section>
             <section class="card">
               <div class="card-heading"><div><h3>Expense history</h3><p id="split-summary">No expenses yet</p></div><span class="heading-symbol blue-symbol">▤</span></div>
+              <div class="history-tools">
+                <label class="field">Month<input id="split-month" type="month" aria-label="Filter shared expenses by month" /></label>
+                <label class="field">Search<input id="split-search" type="search" placeholder="Search expenses or people" /></label>
+                <button id="split-export" class="button button-outline" type="button">Export CSV</button>
+              </div>
               <div id="split-expense-list" class="transaction-list"></div>
               <p id="split-empty" class="empty-note">Shared expenses for this group will appear here.</p>
             </section>
@@ -146,7 +157,8 @@
                 <label class="field">Amount<input id="ca-amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="₹ 0.00" required /></label>
                 <label class="field">Category<select id="ca-category"><option>Food</option><option>Transport</option><option>Shopping</option><option>Housing</option><option>Bills</option><option>Health</option><option>Entertainment</option><option>Income</option><option>Other</option></select></label>
                 <label class="field field-wide">Type<select id="ca-type"><option value="expense">Expense</option><option value="income">Income</option></select></label>
-                <button class="button button-primary field-wide" type="submit">Save transaction</button>
+                <label class="field field-wide">Date<input id="ca-date" type="date" required /></label>
+                <div class="expense-form-actions field-wide"><button id="ca-submit" class="button button-primary" type="submit">Save transaction</button><button id="ca-cancel-edit" class="button button-outline" type="button" hidden>Cancel edit</button></div>
               </form>
               <div class="quick-add"><span class="quick-label">QUICK ADD</span><div class="quick-chips"><button type="button" data-quick="Chai" data-amount="20" data-category="Food">Chai <b>₹20</b></button><button type="button" data-quick="Auto" data-amount="50" data-category="Transport">Auto <b>₹50</b></button><button type="button" data-quick="Lunch" data-amount="150" data-category="Food">Lunch <b>₹150</b></button></div></div>
               <section class="personal-quick-add">
@@ -158,10 +170,15 @@
               <button id="sms-open" class="text-button" type="button">↳ Paste UPI / bank SMS</button>
             </section>
             <section class="card">
-              <div class="card-heading"><div><h3>This month</h3><p>Your recent personal transactions.</p></div><span id="ca-count" class="count-badge">0</span></div>
-              <div class="month-totals" aria-label="This month's income and expenses">
+              <div class="card-heading"><div><h3 id="ca-month-heading">This month</h3><p>Browse and search this month's personal transactions.</p></div><span id="ca-count" class="count-badge">0</span></div>
+              <div class="month-totals" aria-label="Selected month's income and expenses">
                 <div><span>Total income</span><strong id="month-income-total">₹0</strong></div>
                 <div><span>Total expenses</span><strong id="month-expense-total">₹0</strong></div>
+              </div>
+              <div class="history-tools personal-history-tools">
+                <label class="field">Month<input id="ca-month" type="month" aria-label="Choose transaction month" /></label>
+                <label class="field">Search<input id="ca-search" type="search" placeholder="Search transactions" /></label>
+                <button id="ca-export" class="button button-outline" type="button">Export CSV</button>
               </div>
               <div id="ca-transactions" class="transaction-list"></div>
               <p id="ca-empty" class="empty-note">Your spending will show up here once you add a transaction.</p>
@@ -185,8 +202,15 @@
       <section class="tab-panel" id="panel-grow" role="tabpanel" aria-labelledby="tab-grow" hidden>
         <div class="panel-heading"><div><p class="eyebrow">SAVINGS & WEALTH BUILDER</p><h2>Grow steadily</h2></div><span class="privacy-chip">Small steps, big plans</span></div>
         <section class="card allocator-card">
-          <div class="card-heading"><div><h3>50 · 30 · 20 income allocator</h3><p>A simple starting point for your monthly take-home.</p></div><span class="heading-symbol green-symbol">◒</span></div>
-          <div class="allocator-input"><label class="field">Monthly take-home income<input id="allocator-income" type="number" min="0" step="100" inputmode="decimal" placeholder="₹ 80,000" /></label><p class="subtle-copy">Adjust the percentages in your own plan as needed.</p></div>
+          <div class="card-heading"><div><h3>Monthly budget split</h3><p>A flexible plan for your monthly take-home.</p></div><span class="heading-symbol green-symbol">◒</span></div>
+          <div class="allocator-input"><label class="field">Monthly take-home income<input id="allocator-income" type="number" min="0" step="100" inputmode="decimal" placeholder="₹ 80,000" /></label><p class="subtle-copy">Choose your percentages below. The defaults are 50 / 30 / 20.</p></div>
+          <form id="allocation-form" class="allocation-form">
+            <label class="field">Needs (%)<input class="allocation-percent" id="allocation-needs" type="number" min="0" max="100" step="1" required /></label>
+            <label class="field">Wants (%)<input class="allocation-percent" id="allocation-wants" type="number" min="0" max="100" step="1" required /></label>
+            <label class="field">Savings (%)<input class="allocation-percent" id="allocation-savings" type="number" min="0" max="100" step="1" required /></label>
+            <p id="allocation-error" class="form-error" role="status" hidden></p>
+            <button id="allocation-save" class="button button-outline" type="submit">Save budget split</button>
+          </form>
           <div id="allocation-results" class="allocation-results"></div>
         </section>
         <div class="grow-layout">
@@ -212,6 +236,7 @@
       </section>
 
       <p id="app-message" class="app-message" role="status" aria-live="polite"></p>
+      <button id="undo-action" class="undo-action" type="button" hidden>Undo</button>
       <footer class="footer">Your finances stay on this device <span aria-hidden="true">·</span> Hisab Barabar</footer>
     </main>
 
@@ -229,6 +254,16 @@
       <button id="unreadable-backup-download" class="button button-outline full-width restore-button" type="button" hidden>Download unreadable-data recovery copy</button>
       <input id="backup-file" class="sr-only" type="file" accept=".json,application/json" />
       <p class="dialog-note">Importing replaces all current data on this device.</p>
+    </dialog>
+
+    <dialog id="group-dialog" class="app-dialog">
+      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close trip settings">×</button></form>
+      <p class="eyebrow">TRIPS & GROUPS</p><h2 id="group-dialog-title">New trip</h2>
+      <form id="group-form" class="dialog-form">
+        <label class="field">Trip name<input id="group-name" type="text" maxlength="50" required /></label>
+        <label class="field">Currency<select id="group-currency"><option value="INR">INR · Indian rupee</option><option value="USD">USD · US dollar</option><option value="EUR">EUR · Euro</option><option value="GBP">GBP · British pound</option><option value="AED">AED · UAE dirham</option><option value="SGD">SGD · Singapore dollar</option><option value="AUD">AUD · Australian dollar</option><option value="CAD">CAD · Canadian dollar</option></select><small class="dialog-note">Currency is locked after the first expense or payment so saved amounts are never reinterpreted.</small></label>
+        <button id="group-save" class="button button-primary full-width" type="submit">Create trip</button>
+      </form>
     </dialog>
 
     <dialog id="reset-dialog" class="app-dialog reset-dialog">
@@ -289,8 +324,17 @@
       <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close payment form">×</button></form>
       <p class="eyebrow">SETTLEMENT PAYMENT</p><h2>Record a payment</h2><p id="payment-context" class="dialog-copy"></p>
       <form id="payment-form" class="payment-form">
-        <label class="field">Amount paid (₹)<input id="payment-amount" type="number" min="0.01" step="0.01" inputmode="decimal" required /></label>
+        <label class="field">Amount paid (<span id="payment-currency-label">INR</span>)<input id="payment-amount" type="number" min="0.01" step="0.01" inputmode="decimal" required /></label>
         <div class="payment-form-actions"><button id="payment-cancel" class="button button-outline" type="button">Cancel</button><button class="button button-primary" type="submit">Save payment</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="goal-money-dialog" class="app-dialog">
+      <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="Close goal transaction">×</button></form>
+      <p class="eyebrow">GOAL TRANSACTION</p><h2 id="goal-money-title">Add to goal</h2><p id="goal-money-context" class="dialog-copy"></p>
+      <form id="goal-money-form" class="dialog-form">
+        <label class="field">Amount (₹)<input id="goal-money-amount" type="number" min="0.01" step="0.01" inputmode="decimal" required /></label>
+        <button id="goal-money-submit" class="button button-primary full-width" type="submit">Add savings</button>
       </form>
     </dialog>
 
